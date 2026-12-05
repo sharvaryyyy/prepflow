@@ -4,8 +4,8 @@
 id = 1
 type = "story"
 title = "Student browses curated problems by topic and LeetCode-style difficulty"
-description = "Seed curated DSA, Core CS, and Aptitude PracticeItems linked to TopicModules and let students filter by topic, difficulty, and solve status."
-verify = "The practice catalog lists seeded problems with difficulty badges and solve status, and filters accurately by TopicModule and difficulty."
+description = "Seed curated DSA, Core CS, and Aptitude PracticeItems (original or openly licensed, with source and license) linked to TopicModules and let students filter by topic, difficulty, and solve status."
+verify = "With a TopicModule and difficulty selected, the catalog lists exactly the seeded items matching both, each with its difficulty badge and the student's solve status."
 covers = ["E03-REQ-01", "E03-REQ-02"]
 okrs = []
 invariants = ["INV-3"]
@@ -13,17 +13,19 @@ after = ["2.1"]
 hitl = false
 risk = "low"
 refine = true
+notes = ["UI follows the project DESIGN.md (initiative decision 2026-12-05)."]
 
 [[entry]]
 id = 2
 type = "story"
 title = "Student solves a practice item with hints and durably saves attempt"
-description = "Provide the interactive problem workspace (MCQ/concept + coding self-check/runner adapter) with progressive hints and durable PracticeAttempt persistence."
-verify = "Submitting a PracticeAttempt saves status and duration in Postgres before returning confirmation and emits OKR telemetry."
-covers = ["E03-REQ-03", "E03-REQ-04", "E03-REQ-05"]
+description = "Provide the interactive problem workspace (MCQ/concept answers scored on the server, coding as self-check with a stub runner adapter) with progressive hints and durable PracticeAttempt persistence."
+verify = "Submitting a PracticeAttempt saves status and active duration in Postgres before confirming, a retried submit creates no duplicate, coding solves are stored as self_reported, and practice_attempt_completed is recorded."
+covers = ["E03-REQ-03", "E03-REQ-06", "E03-REQ-04", "E03-REQ-05"]
 okrs = ["OKR-1", "OKR-2", "OKR-3"]
 invariants = ["INV-1", "INV-3"]
 after = [1]
 hitl = false
 risk = "medium"
 refine = true
+notes = ["UI follows the project DESIGN.md (initiative decision 2026-12-05)."]

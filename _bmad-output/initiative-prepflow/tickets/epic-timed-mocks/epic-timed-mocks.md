@@ -37,16 +37,17 @@ A student completes a timed mock under real pressure, sees a topic-level breakdo
 ## Requirements
 
 - **E04-REQ-01 — Mock Session Start:** WHEN a Student starts a MockAssessment, the mock service shall persist `started_at` and `expires_at` in PostgreSQL.
-- **E04-REQ-02 — Server-Enforced Expiry:** IF a Student submits a MockAttempt after `expires_at`, THEN the mock service shall reject new edits and finalize the attempt as expired.
+- **E04-REQ-02 — Server-Enforced Expiry:** IF a Student submits a MockAttempt after `expires_at` plus the grace period, THEN the mock service shall reject new edits and finalize the attempt as expired (Architecture Spine AD-10).
 - **E04-REQ-03 — Durable Mock Scoring:** WHEN a MockAttempt is finalized, the mock service shall persist total and per-TopicModule scores before returning results.
 - **E04-REQ-04 — Weak-Topic Breakdown:** WHEN a Student views a completed MockAttempt, the mock UI shall display per-TopicModule accuracy and flagged weak topics.
-- **E04-REQ-05 (OKR-3) — Roadmap Weak-Topic Queueing:** WHEN weak TopicModules are flagged on a MockAttempt, the roadmap service shall queue recovery PracticeItems in the Student's Roadmap.
+- **E04-REQ-05 (OKR-3) — Weak-Topic Flagging:** WHEN a MockAttempt is finalized with weak TopicModules, the mock service shall record a WeakTopicFlag for each and send it to the roadmap service.
+- **E04-REQ-06 — No AI Help During a Live Mock:** WHILE a Student has an in-progress MockAttempt, the AI tutor service shall refuse questions with a mock-in-progress message.
 
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Student launches and completes a server-timed PrepInsta-style MockAssessment | E04-REQ-01, E04-REQ-02, E04-REQ-03 | INV-1, INV-3, INV-4 | — |
+| **S1** | Student launches and completes a server-timed PrepInsta-style MockAssessment | E04-REQ-01, E04-REQ-02, E04-REQ-03, E04-REQ-06 | INV-1, INV-3, INV-4 | — |
 | **S2** | Student views topic-level breakdown and auto-queues weak topics into Roadmap | E04-REQ-04, E04-REQ-05 | INV-3 | OKR-3 |
 
 ## Done when
@@ -62,3 +63,10 @@ A student completes a timed mock under real pressure, sees a topic-level breakdo
 
 - [parent — _bmad-output/initiative-prepflow/initiative-prepflow.md, section Capabilities](_bmad-output/initiative-prepflow/initiative-prepflow.md#capabilities)
 - [architecture — _bmad-output/arch-spine-prepflow/arch-spine-prepflow.md, section Invariants and decisions](_bmad-output/arch-spine-prepflow/arch-spine-prepflow.md#invariants-and-decisions)
+
+## Notes
+
+- Decision (2026-12-05, delegated): Mock edge rules (answer autosave, one in-progress attempt, 5-second grace, lazy finalization, snapshot at start) follow Architecture Spine AD-10.
+- Decision (2026-12-05, delegated): `E04` raises WeakTopicFlags; `E02` re-prioritizes the Roadmap, so 4.2 waits on 2.2 (initiative Notes A4).
+- Decision (2026-12-05, delegated): The AI tutor refuses questions during a live mock; this lands with 4.1 because `E06` can ship earlier (initiative Notes A5).
+- Decision (2026-12-05, delegated): 4.1 seeds MockAssessment templates and questions from original or openly licensed content, reusing the TopicModule taxonomy; answer keys stay unreadable to students (Architecture Spine AD-8, AD-15).

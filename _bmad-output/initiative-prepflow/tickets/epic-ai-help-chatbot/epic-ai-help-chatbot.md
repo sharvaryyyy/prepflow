@@ -3,11 +3,11 @@ type: epic
 title: "AI Prep Help Chatbot"
 parent: "initiative-prepflow"
 covers: ["CAP-6"]
-okrs: ["OKR-1", "OKR-2"]
+okrs: []
 invariants: ["INV-3", "INV-5"]
 sources: ["_bmad-output/initiative-prepflow/initiative-prepflow.md", "_bmad-output/prd-prepflow/prd-prepflow.md"]
 companions: ["_bmad-output/arch-spine-prepflow/arch-spine-prepflow.md"]
-after: ["epic-onboarding-diagnostic"]
+after: ["epic-onboarding-diagnostic", "epic-practice-workspace"]
 refined: true
 risk: medium
 ---
@@ -24,10 +24,7 @@ A logged-in student asks a placement prep question and receives grounded guidanc
 
 ## OKRs
 
-| ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Stories |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| OKR-1 | % of weekly active students completing ≥ 4 study days/week | N/A (new) | 35% | 55% | 75% | Event telemetry, weekly | S1 |
-| OKR-2 | % of new signups completing diagnostic + first practice item within 24h | N/A (new) | 60% | 75% | 90% | Funnel analytics, weekly | S1 |
+None owned. The chatbot supports engagement, but no OKR is measured from chat activity (initiative Notes A13).
 
 ## Invariants
 
@@ -36,17 +33,19 @@ A logged-in student asks a placement prep question and receives grounded guidanc
 
 ## Requirements
 
-- **E06-REQ-01 (OKR-1, OKR-2) — Server-Proxied AI Help Chat:** WHEN an authenticated Student submits a placement prep question, `/api/ai/chat` shall call `@google/genai` server-side and return a grounded response.
+- **E06-REQ-01 — Server-Proxied AI Help Chat:** WHEN an authenticated Student submits a placement prep question, `/api/ai/chat` shall call `@google/genai` server-side and return the model's answer.
+- **E06-REQ-05 — No Personal Data to Gemini:** The AI tutor service shall exclude the Student's name and email from every prompt.
 - **E06-REQ-02 — Topic Context Grounding:** WHEN a Student asks from a TopicModule or PracticeItem page, the AI tutor service shall attach that item's non-sensitive context to the prompt.
 - **E06-REQ-03 — Per-Student Free-Tier Rate Limit:** IF a Student exceeds the configured per-minute or daily request cap, THEN `/api/ai/chat` shall reject the request with HTTP `429` and remaining cooldown.
-- **E06-REQ-04 — Graceful Quota Fallback:** IF Google AI Studio returns a free-tier quota error, THEN the chatbot UI shall display a clear fallback message without interrupting practice.
+- **E06-REQ-04 — Graceful Quota Fallback:** IF Google AI Studio returns a quota error, server error, timeout, or blocked response, THEN the chatbot UI shall display a fallback message without interrupting practice.
 
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Server-proxied Google AI Studio chatbot UI with topic context | E06-REQ-01, E06-REQ-02 | INV-3, INV-5 | OKR-1, OKR-2 |
+| **S1** | Server-proxied Google AI Studio chatbot UI | E06-REQ-01, E06-REQ-05 | INV-3, INV-5 | — |
 | **S2** | Per-student free-tier rate limiting and graceful quota fallback | E06-REQ-03, E06-REQ-04 | INV-5 | — |
+| **S3** | Topic-grounded questions from TopicModule and PracticeItem pages | E06-REQ-02 | INV-3, INV-5 | — |
 
 ## Done when
 
@@ -60,3 +59,9 @@ A logged-in student asks a placement prep question and receives grounded guidanc
 
 - [parent — _bmad-output/initiative-prepflow/initiative-prepflow.md, section Capabilities](_bmad-output/initiative-prepflow/initiative-prepflow.md#capabilities)
 - [architecture — _bmad-output/arch-spine-prepflow/arch-spine-prepflow.md, section AI and probabilistic boundaries](_bmad-output/arch-spine-prepflow/arch-spine-prepflow.md#ai-and-probabilistic-boundaries)
+
+## Notes
+
+- Decision (2026-12-05, delegated): Topic grounding (E06-REQ-02) is split into story 6.3 after `E03` story 3.2, which keeps each story small. The epic waits on `E03` because 6.3 needs its PracticeItem pages; it owns no OKR, so the wait costs no goal (initiative Notes A13, A14).
+- Decision (2026-12-05, delegated): Rate limits use Postgres counters plus a project-wide budget, and every non-OK Gemini outcome maps to the fallback without using the student's quota (Architecture Spine AD-5).
+- Decision (2026-12-05, delegated): The chat UI shows a short privacy notice; prompts are kept no more than 30 days (initiative Notes A9, A10).

@@ -56,5 +56,8 @@ slug = "epic-ai-help-chatbot"
 title = "AI Prep Help Chatbot"
 description = "A logged-in student asks placement prep questions and receives server-proxied Google AI Studio (free tier) guidance within per-student rate limits."
 covers = ["CAP-6"]
-okrs = ["OKR-1", "OKR-2"]
-after = [{ epic = 1, needs = "Authenticated Student session" }]
+okrs = []
+after = [
+  { epic = 1, needs = "Authenticated Student session" },
+  { epic = 3, needs = "TopicModule and PracticeItem pages for topic-grounded questions" }
+]

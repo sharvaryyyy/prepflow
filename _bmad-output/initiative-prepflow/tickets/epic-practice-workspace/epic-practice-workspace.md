@@ -40,6 +40,7 @@ A student practices curated problems tied to their `Roadmap` and sees every atte
 - **E03-REQ-01 — Curated Problem Catalog:** The practice service shall serve curated DSA, Core CS, and Aptitude PracticeItems tagged by TopicModule and difficulty (`easy`, `medium`, `hard`).
 - **E03-REQ-02 — Catalog Filtering & Status:** WHEN a Student filters PracticeItems by TopicModule, difficulty, or solve status, the practice UI shall display matching items.
 - **E03-REQ-03 — Interactive Workspace & Hints:** WHEN a Student opens a PracticeItem, the practice UI shall render the problem statement, progressive hints, and solution explanation.
+- **E03-REQ-06 — Coding Self-Check:** WHEN a Student marks a coding PracticeItem solved, the practice service shall store the attempt with verification `self_reported`.
 - **E03-REQ-04 — Durable Attempt Persistence:** WHEN a Student submits or marks a PracticeAttempt complete, the practice service shall persist the attempt and active duration before confirming.
 - **E03-REQ-05 (OKR-1, OKR-2, OKR-3) — Practice Telemetry:** WHEN a PracticeAttempt is saved, the telemetry logger shall record completion timestamp and TopicModule metadata.
 
@@ -48,7 +49,7 @@ A student practices curated problems tied to their `Roadmap` and sees every atte
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Student browses curated DSA, Core CS, and Aptitude problems by topic and difficulty | E03-REQ-01, E03-REQ-02 | INV-3 | — |
-| **S2** | Student solves a practice item with hints and durably saves attempt & solve status | E03-REQ-03, E03-REQ-04, E03-REQ-05 | INV-1, INV-3 | OKR-1, OKR-2, OKR-3 |
+| **S2** | Student solves a practice item with hints and durably saves attempt & solve status | E03-REQ-03, E03-REQ-06, E03-REQ-04, E03-REQ-05 | INV-1, INV-3 | OKR-1, OKR-2, OKR-3 |
 
 ## Done when
 
@@ -63,3 +64,9 @@ A student practices curated problems tied to their `Roadmap` and sees every atte
 
 - [parent — _bmad-output/initiative-prepflow/initiative-prepflow.md, section Capabilities](_bmad-output/initiative-prepflow/initiative-prepflow.md#capabilities)
 - [architecture — _bmad-output/arch-spine-prepflow/arch-spine-prepflow.md, section Invariants and decisions](_bmad-output/arch-spine-prepflow/arch-spine-prepflow.md#invariants-and-decisions)
+
+## Notes
+
+- Decision (2026-12-05, delegated): v1 coding practice is self-check with no live sandbox; self-reported attempts count at half weight in the ReadinessScore (initiative Notes A7, Architecture Spine AD-9).
+- Decision (2026-12-05, delegated): Practice content is original or openly licensed with `source` and `license` on every row; reference sites shape structure only (initiative Notes A6).
+- Decision (2026-12-05, delegated): 3.1 waits on 2.1 so the catalog can link to Roadmap milestones; `E04` story 4.1 waits on 3.1 for the problem bank, and `E06` story 6.3 waits on 3.2 for PracticeItem pages.

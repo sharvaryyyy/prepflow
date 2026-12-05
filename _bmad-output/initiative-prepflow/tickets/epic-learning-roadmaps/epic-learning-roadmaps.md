@@ -35,22 +35,24 @@ A student sees a clear, ordered study plan from day one and can track topic mile
 
 ## Requirements
 
-- **E02-REQ-01 — Canonical Topic Taxonomy:** The roadmap service shall store ordered TopicModules across DSA (Striver A-Z Sheet structure), Core CS, and Aptitude (`prepinsta.com` structure).
+- **E02-REQ-01 — Canonical Taxonomy Ordering:** The roadmap service shall order Roadmap milestones using the canonical TopicModule taxonomy seeded by `E01` story 1.3.
 - **E02-REQ-02 — Personalized Roadmap Generation:** WHEN a Student completes onboarding calibration, the roadmap service shall generate a prioritized Roadmap ordered by TargetGoal and diagnostic gaps.
+- **E02-REQ-06 — Self-Rating Ordering:** IF a Student skipped the diagnostic, THEN the roadmap service shall order the Roadmap by the Student's self-rated skill profile.
 - **E02-REQ-03 — Fallback Default Roadmap:** IF a Student has no diagnostic scores yet, THEN the roadmap service shall generate the standard foundation-to-advanced Roadmap for their TargetGoal.
 - **E02-REQ-04 (OKR-1) — Milestone Progress View:** WHEN a Student opens their Roadmap, the roadmap UI shall display each TopicModule status and completion percentage.
-- **E02-REQ-05 (OKR-3) — Weak-Topic Re-prioritization:** WHEN a MockAttempt flags weak TopicModules, the roadmap service shall surface those TopicModules in the Student's priority queue.
+- **E02-REQ-05 (OKR-3) — Weak-Topic Re-prioritization:** WHEN the roadmap service receives a WeakTopicFlag, the roadmap service shall move that TopicModule to the top of the Student's priority queue.
+- **E02-REQ-07 — Recovery Idempotency:** IF a WeakTopicFlag arrives for a TopicModule that already has an open flag, THEN the roadmap service shall keep a single queue entry.
 
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Seed Striver A-Z & PrepInsta topic taxonomy and generate personalized Roadmap | E02-REQ-01, E02-REQ-02, E02-REQ-03 | INV-3 | — |
-| **S2** | Student views roadmap milestones and receives weak-topic priority updates | E02-REQ-04, E02-REQ-05 | INV-3 | OKR-1, OKR-3 |
+| **S1** | Generate a personalized Roadmap over the canonical taxonomy | E02-REQ-01, E02-REQ-02, E02-REQ-06, E02-REQ-03 | INV-3 | — |
+| **S2** | Student views roadmap milestones and receives weak-topic priority updates | E02-REQ-04, E02-REQ-05, E02-REQ-07 | INV-3 | OKR-1, OKR-3 |
 
 ## Done when
 
-- `TopicModule` taxonomy covers DSA (Striver A-Z style) and Aptitude/Core CS (`prepinsta.com` style).
+- Roadmaps order milestones over the canonical `TopicModule` taxonomy seeded by `E01`.
 - A student's `Roadmap` is generated from their `TargetGoal` and diagnostic profile and supports re-prioritizing weak topics from `E04`.
 
 ## Boundaries
@@ -61,3 +63,9 @@ A student sees a clear, ordered study plan from day one and can track topic mile
 
 - [parent — _bmad-output/initiative-prepflow/initiative-prepflow.md, section Capabilities](_bmad-output/initiative-prepflow/initiative-prepflow.md#capabilities)
 - [architecture — _bmad-output/arch-spine-prepflow/arch-spine-prepflow.md, section Invariants and decisions](_bmad-output/arch-spine-prepflow/arch-spine-prepflow.md#invariants-and-decisions)
+
+## Notes
+
+- Decision (2026-12-05, delegated): The taxonomy seed moved to `E01` story 1.3 (initiative Notes A2); 2.1 waits on 1.2 for the TargetGoal and diagnostic profile.
+- Decision (2026-12-05, delegated): `E02` owns weak-topic re-prioritization through a roadmap service call; `E04` story 4.2 raises the WeakTopicFlags. Story 2.2 is verified with seeded flags, so it does not wait on mocks (initiative Notes A4).
+- Decision (2026-12-05, delegated): Per-student milestone state lives on RoadmapItem, not on the shared TopicModule (Architecture Spine data model).
