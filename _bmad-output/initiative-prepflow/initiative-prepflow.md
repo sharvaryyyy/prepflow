@@ -66,5 +66,6 @@ Students turn scattered daily preparation into a structured, measurable placemen
 
 ## Notes
 
+- Decision (2026-12-05): Every PrepFlow screen uses shadcn/ui components installed through the shadcn MCP and follows one project design system (DESIGN.md, by the UX designer); no screen invents its own styles or components. Every UI story cites that DESIGN.md.
 - Open question: Code execution in `E03` (`OQ-ARCH-1`) — live free-tier sandbox (e.g., Piston) vs. guided self-check + MCQs first; owner: User, needed by `E03` inception.
 - Open question: Target tracks in v1 (`OQ-1`) — SWE/Tech only vs. broader campus tracks; owner: User, needed before `E01`/`E02` story refinement.
