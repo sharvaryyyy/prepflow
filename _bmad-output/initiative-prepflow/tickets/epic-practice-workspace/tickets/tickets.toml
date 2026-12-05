@@ -1,0 +1,29 @@
+# Stories for E03: Practice Workspace & Submission Tracking in build order
+
+[[entry]]
+id = 1
+type = "story"
+title = "Student browses curated problems by topic and LeetCode-style difficulty"
+description = "Seed curated DSA, Core CS, and Aptitude PracticeItems linked to TopicModules and let students filter by topic, difficulty, and solve status."
+verify = "The practice catalog lists seeded problems with difficulty badges and solve status, and filters accurately by TopicModule and difficulty."
+covers = ["E03-REQ-01", "E03-REQ-02"]
+okrs = []
+invariants = ["INV-3"]
+after = ["2.1"]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Student solves a practice item with hints and durably saves attempt"
+description = "Provide the interactive problem workspace (MCQ/concept + coding self-check/runner adapter) with progressive hints and durable PracticeAttempt persistence."
+verify = "Submitting a PracticeAttempt saves status and duration in Postgres before returning confirmation and emits OKR telemetry."
+covers = ["E03-REQ-03", "E03-REQ-04", "E03-REQ-05"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+invariants = ["INV-1", "INV-3"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true

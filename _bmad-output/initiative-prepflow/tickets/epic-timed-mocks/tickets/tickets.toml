@@ -1,0 +1,29 @@
+# Stories for E04: Timed Mock Assessments & Weak-Topic Recovery in build order
+
+[[entry]]
+id = 1
+type = "story"
+title = "Student launches and completes a server-timed PrepInsta-style MockAssessment"
+description = "Run timed aptitude, Core CS, and company-patterned MockAssessments with server-enforced expiry and durable MockAttempt scoring."
+verify = "Starting a mock records server timestamps, late submissions after expires_at are locked, and valid submissions persist scored MockAttempts."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-03"]
+okrs = []
+invariants = ["INV-1", "INV-3", "INV-4"]
+after = ["3.1"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Student views topic breakdown and auto-queues weak topics into Roadmap"
+description = "Display per-TopicModule mock accuracy and automatically feed weak TopicModules back into the student's priority Roadmap queue."
+verify = "Completing a mock highlights weak topics on the results screen and surfaces recovery PracticeItems in the student's Roadmap."
+covers = ["E04-REQ-04", "E04-REQ-05"]
+okrs = ["OKR-3"]
+invariants = ["INV-3"]
+after = [1, "2.2"]
+hitl = false
+risk = "low"
+refine = true

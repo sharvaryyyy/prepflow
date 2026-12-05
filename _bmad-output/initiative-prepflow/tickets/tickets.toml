@@ -1,0 +1,60 @@
+# Initiative epics in build order
+
+[[epic]]
+id = 1
+slug = "epic-onboarding-diagnostic"
+title = "Student Onboarding & Diagnostic"
+description = "A new student logs in via Supabase Auth, sets a TargetGoal, and completes a baseline diagnostic to receive an initial skill profile."
+covers = ["CAP-1"]
+okrs = ["OKR-2"]
+
+[[epic]]
+id = 2
+slug = "epic-learning-roadmaps"
+title = "Structured Learning Roadmaps"
+description = "A student receives an ordered, trackable study Roadmap across DSA (Striver A-Z) and Aptitude/Core CS (PrepInsta) tailored to their TargetGoal and gaps."
+covers = ["CAP-2"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ epic = 1, needs = "TargetGoal and initial skill profile" }]
+
+[[epic]]
+id = 3
+slug = "epic-practice-workspace"
+title = "Practice Workspace & Submission Tracking"
+description = "A student solves LeetCode-style coding, CS, and aptitude PracticeItems with hints, solutions, and durable PracticeAttempt persistence."
+covers = ["CAP-3"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+after = [{ epic = 2, needs = "TopicModule taxonomy and linkage" }]
+
+[[epic]]
+id = 4
+slug = "epic-timed-mocks"
+title = "Timed Mock Assessments & Weak-Topic Recovery"
+description = "A student takes server-timed MockAssessments modeled on PrepInsta patterns and receives automatic weak-topic recovery updates in their Roadmap."
+covers = ["CAP-4"]
+okrs = ["OKR-3"]
+after = [
+  { epic = 2, needs = "Roadmap weak-topic update" },
+  { epic = 3, needs = "PracticeItem problem bank" }
+]
+
+[[epic]]
+id = 5
+slug = "epic-readiness-dashboard"
+title = "Readiness Dashboard & Streak Engine"
+description = "A student tracks their Daily Streak, Readiness Trajectory graph toward their target date, and topic/difficulty Progress graph from recorded attempts."
+covers = ["CAP-5"]
+okrs = ["OKR-1", "OKR-3"]
+after = [
+  { epic = 3, needs = "PracticeAttempt records" },
+  { epic = 4, needs = "MockAttempt records" }
+]
+
+[[epic]]
+id = 6
+slug = "epic-ai-help-chatbot"
+title = "AI Prep Help Chatbot"
+description = "A logged-in student asks placement prep questions and receives server-proxied Google AI Studio (free tier) guidance within per-student rate limits."
+covers = ["CAP-6"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 1, needs = "Authenticated Student session" }]

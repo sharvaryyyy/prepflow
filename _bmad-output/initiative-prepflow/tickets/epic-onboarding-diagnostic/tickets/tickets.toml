@@ -1,0 +1,29 @@
+# Stories for E01: Student Onboarding & Diagnostic in build order
+
+[[entry]]
+id = 1
+type = "story"
+title = "Student signs up and logs in via Supabase Auth"
+description = "Initialize the Next.js 16 + shadcn/ui + Supabase SSR app so a student signs up or logs in and enters a protected, RLS-isolated workspace. A person provisions the Supabase project keys in .env.local first."
+verify = "A new student registers or logs in via Supabase Auth, is redirected to the protected workspace, and cannot read another student's rows under RLS."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-06"]
+okrs = ["OKR-2"]
+invariants = ["INV-3"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Student sets target goal and completes baseline diagnostic"
+description = "An authenticated student sets their TargetGoal (role track, target tier, placement date) and completes the <= 10-minute diagnostic (or skips with self-rating) to persist their initial ReadinessScore baseline."
+verify = "Submitting TargetGoal and diagnostic persists both records in Supabase Postgres, computes the initial ReadinessScore, and emits activation telemetry."
+covers = ["E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

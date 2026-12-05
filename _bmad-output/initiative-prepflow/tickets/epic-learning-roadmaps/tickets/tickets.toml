@@ -1,0 +1,29 @@
+# Stories for E02: Structured Learning Roadmaps in build order
+
+[[entry]]
+id = 1
+type = "story"
+title = "Seed Striver A-Z and PrepInsta taxonomy and generate personalized Roadmap"
+description = "Seed canonical DSA, Core CS, and Aptitude TopicModules and generate a personalized Roadmap ordered by the student's TargetGoal and diagnostic gaps."
+verify = "After onboarding, a student's Roadmap is persisted in Postgres with ordered TopicModules reflecting diagnostic priorities (or default order when skipped)."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03"]
+okrs = []
+invariants = ["INV-3"]
+after = ["1.2"]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Student views roadmap milestones and weak-topic priority updates"
+description = "Display the student's interactive Roadmap with TopicModule completion progress and support re-prioritizing weak topics flagged by mocks."
+verify = "The Roadmap page renders TopicModules with completion percentages and elevates flagged weak topics to the top priority queue."
+covers = ["E02-REQ-04", "E02-REQ-05"]
+okrs = ["OKR-1", "OKR-3"]
+invariants = ["INV-3"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

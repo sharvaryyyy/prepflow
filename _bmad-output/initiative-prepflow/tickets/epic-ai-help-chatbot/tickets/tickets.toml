@@ -1,0 +1,29 @@
+# Stories for E06: AI Prep Help Chatbot in build order
+
+[[entry]]
+id = 1
+type = "story"
+title = "Student asks placement prep questions via Google AI Studio chatbot"
+description = "Build the shadcn/ui Help Chatbot drawer/panel backed by /api/ai/chat using @google/genai and GEMINI_API_KEY on the server. A person adds GEMINI_API_KEY to .env.local first."
+verify = "An authenticated student sends a question and receives a grounded Gemini response with zero API key exposure in the browser."
+covers = ["E06-REQ-01", "E06-REQ-02"]
+okrs = ["OKR-1", "OKR-2"]
+invariants = ["INV-3", "INV-5"]
+after = ["1.1"]
+hitl = true
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Enforce per-student free-tier rate limits and graceful quota fallback"
+description = "Add per-student RPM/daily rate limiting on /api/ai/chat and display a clear fallback message when Google AI Studio free-tier quota is reached."
+verify = "Exceeding the per-student cap returns HTTP 429 with cooldown info, and upstream quota errors render a graceful fallback in the chatbot UI."
+covers = ["E06-REQ-03", "E06-REQ-04"]
+okrs = []
+invariants = ["INV-5"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

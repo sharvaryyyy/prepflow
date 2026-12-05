@@ -1,0 +1,43 @@
+# Stories for E05: Readiness Dashboard & Streak Engine in build order
+
+[[entry]]
+id = 1
+type = "story"
+title = "Student views Daily Streak counter and activity calendar"
+description = "Compute consecutive study days on the server from PracticeAttempt and MockAttempt timestamps and render a LeetCode-style Daily Streak widget and calendar."
+verify = "Completing a practice item or mock updates the student's Daily Streak and activity heatmap immediately on the dashboard."
+covers = ["E05-REQ-01", "E05-REQ-02"]
+okrs = ["OKR-1"]
+invariants = ["INV-2", "INV-3"]
+after = ["3.2", "4.1"]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Student views Readiness Trajectory graph against target placement date"
+description = "Compute historical ReadinessScore snapshots and target pace curve on the server and render the Trajectory graph using shadcn/ui + Recharts."
+verify = "The Trajectory graph plots actual readiness over time alongside the target pace curve toward the student's TargetGoal date."
+covers = ["E05-REQ-03", "E05-REQ-04"]
+okrs = ["OKR-3"]
+invariants = ["INV-2", "INV-3"]
+after = ["3.2", "4.1"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Student views topic and difficulty Progress graph"
+description = "Aggregate completed PracticeItems by TopicModule and difficulty tier on the server and render the Progress graph using shadcn/ui + Recharts."
+verify = "The Progress graph accurately shows easy/medium/hard counts and per-topic completion matching recorded PracticeAttempts."
+covers = ["E05-REQ-05", "E05-REQ-06"]
+okrs = ["OKR-3"]
+invariants = ["INV-2", "INV-3"]
+after = ["3.2"]
+hitl = false
+risk = "low"
+refine = true
