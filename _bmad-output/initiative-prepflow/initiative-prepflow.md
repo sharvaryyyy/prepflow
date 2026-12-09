@@ -3,7 +3,7 @@ type: initiative
 title: "PrepFlow — Student Placement Preparation Platform"
 okrs: ["OKR-1", "OKR-2", "OKR-3"]
 sources: ["_bmad-output/prd-prepflow/prd-prepflow.md"]
-companions: ["_bmad-output/arch-spine-prepflow/arch-spine-prepflow.md"]
+companions: ["_bmad-output/arch-spine-prepflow/arch-spine-prepflow.md", "_bmad-output/initiative-prepflow/ux-system-prepflow/ux-system-prepflow.md", "_bmad-output/initiative-prepflow/ux-system-prepflow/DESIGN.md", "_bmad-output/initiative-prepflow/ux-system-prepflow/EXPERIENCE.md"]
 risk: medium
 ---
 
@@ -65,6 +65,9 @@ Students turn scattered daily preparation into a structured, measurable placemen
 
 - [prd — _bmad-output/prd-prepflow/prd-prepflow.md](_bmad-output/prd-prepflow/prd-prepflow.md)
 - [companion — _bmad-output/arch-spine-prepflow/arch-spine-prepflow.md](_bmad-output/arch-spine-prepflow/arch-spine-prepflow.md)
+- [ux — _bmad-output/initiative-prepflow/ux-system-prepflow/ux-system-prepflow.md](_bmad-output/initiative-prepflow/ux-system-prepflow/ux-system-prepflow.md)
+- [design — _bmad-output/initiative-prepflow/ux-system-prepflow/DESIGN.md](_bmad-output/initiative-prepflow/ux-system-prepflow/DESIGN.md)
+- [experience — _bmad-output/initiative-prepflow/ux-system-prepflow/EXPERIENCE.md](_bmad-output/initiative-prepflow/ux-system-prepflow/EXPERIENCE.md)
 
 ## Notes
 
@@ -85,4 +88,6 @@ Students turn scattered daily preparation into a structured, measurable placemen
 - Decision (2026-12-05, made by Sofia under the user's delegation): **A14 Chatbot split.** Story 6.1 is the plain server-proxied chat; topic-grounded questions (E06-REQ-02) move to story 6.3, after 3.2. The E06 epic therefore waits on E03; it owns no OKR (A13), so nothing is lost by building it later.
 - Decision (2026-12-05, made by Sofia under the user's delegation): **A15 Story 1.1 assumptions confirmed.** Logout is in scope; telemetry events live in one Postgres events table (AD-11).
 - Decision (2026-12-05, made by Sofia under the user's delegation): **A16 Story sizes.** The authorization audit log and activation telemetry split out of 1.1 into story 1.5 (built right after 1.1). 4.1 keeps mock seeding; 3.2 stays whole now that coding is self-check.
+- Decision (2026-12-10): The design system is settled: [DESIGN.md](_bmad-output/initiative-prepflow/ux-system-prepflow/DESIGN.md) owns tokens, theme and components, and [EXPERIENCE.md](_bmad-output/initiative-prepflow/ux-system-prepflow/EXPERIENCE.md) owns surfaces, states, wording and flows. Every UI story cites both by section.
+- Decision (2026-12-10, user): **A17 Student display name.** Email signup asks for a required first name, and the Student record stores it as a display name. Google sign-in fills it from the Google profile. The name never goes into telemetry or Gemini prompts (A9, A10).
 - Review: findings and their resolution are in [review-prd-arch-tree-2026-12-05.md](_bmad-output/initiative-prepflow/review-prd-arch-tree-2026-12-05.md).
