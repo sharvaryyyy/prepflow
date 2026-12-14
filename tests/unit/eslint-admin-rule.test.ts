@@ -35,4 +35,20 @@ describe("ESLint restricted-imports rule for admin.ts", () => {
     },
     15_000
   );
+
+  test(
+    "fails when telemetry.ts imports admin.ts",
+    async () => {
+      const results = await eslint.lintText(
+        `import { createAdminClient } from "@/lib/supabase/admin";\nexport const x = createAdminClient;\n`,
+        { filePath: "src/modules/onboarding/telemetry.ts" }
+      );
+
+      const messages = results.flatMap((r) => r.messages);
+      expect(messages.some((m) => m.ruleId === "no-restricted-imports")).toBe(
+        true
+      );
+    },
+    15_000
+  );
 });

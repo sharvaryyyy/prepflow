@@ -20,6 +20,7 @@ export const AUTH_MESSAGES = {
   linkExpired: "That link has expired. Log in to get a new one.",
   sessionEnded: "Your session ended. Log in again to continue.",
   weakPasswordDefault: "At least 6 characters.",
+  forbidden: "We couldn't find that page.",
 } as const;
 
 export function isServiceUnavailableAuthError(

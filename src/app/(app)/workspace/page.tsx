@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RouteHeading } from "@/components/a11y/route-heading";
 import { Card, CardContent } from "@/components/ui/card";
 import { requireStudentOrRedirect } from "@/modules/onboarding/require-student";
+import { logTelemetryEvent } from "@/modules/onboarding/telemetry";
 import { formatWorkspaceGreeting } from "@/modules/onboarding/validation";
 
 export const metadata: Metadata = {
@@ -10,6 +11,20 @@ export const metadata: Metadata = {
 
 export default async function WorkspacePage() {
   const { student } = await requireStudentOrRedirect("/workspace");
+
+  if (student.status === "onboarding") {
+    try {
+      const telemetryResult = await logTelemetryEvent("onboarding_started");
+      if (!telemetryResult.ok) {
+        console.error(
+          "Failed to record onboarding_started telemetry:",
+          telemetryResult.error
+        );
+      }
+    } catch (error) {
+      console.error("Failed to record onboarding_started telemetry:", error);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">

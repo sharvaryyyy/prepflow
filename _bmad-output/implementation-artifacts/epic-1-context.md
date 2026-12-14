@@ -4,11 +4,9 @@
 
 ## Goal
 
-Take a new student from signup to a calibrated starting point: they log in, set a target placement goal and date, complete (or skip and self-rate) a baseline diagnostic of 10 minutes or less, and land in their workspace with an initial skill profile. The epic also lays the substrate every later epic uses: the app, auth and data isolation, the audit log, telemetry, and the topic taxonomy. It moves the activation metric: signups completing the diagnostic plus a first practice item within 24 hours (60% passable, 75% good).
+Establish the foundational Next.js 16 + `shadcn/ui` + Supabase Auth/PostgreSQL substrate, cross-cutting student isolation/audit/telemetry rails, canonical topic taxonomy and diagnostic item seed, `TargetGoal` capture, `<= 10`-minute baseline diagnostic (with skip/self-rating fallback), and complete account deletion. This turns new signups into calibrated learners with a persisted goal, initial `ReadinessScore` (or `uncalibrated` state), and shared data foundation for Roadmaps, Practice, Mocks, Dashboard, and AI Help.
 
 ## Stories
-
-Listed in build order.
 
 - Story 1.1: Student signs up and logs in via Supabase Auth
 - Story 1.5: Authorization audit log and activation telemetry
@@ -18,48 +16,41 @@ Listed in build order.
 
 ## Requirements & Constraints
 
-- **Auth:** email/password and Google only. Email confirmation is required; unconfirmed users reach no protected route or server action. One account per verified email: Google links to an existing confirmed account, never to an unverified one. Logout is in scope.
-- **Display name:** email signup requires a first name; Google fills it from the profile.
-- **Goal:** SWE/tech tracks only. Capture role track, target tier and a placement date after today; persist before confirming.
-- **Diagnostic:** each answer is a PracticeAttempt with source `diagnostic`, saved before completion is shown. Skipping stores self-ratings as a skill profile that only orders the Roadmap; they never feed the ReadinessScore.
-- **Isolation:** cross-student access returns no data and records an audit event.
-- **Content:** Striver's A-Z Sheet, prepinsta.com and LeetCode are structural references only. Never copy their problems or solutions. Seed original or openly licensed content, with `source` and `license` on every topic, item and answer-key row.
-- **Deletion:** removes the account and every record the student owns, and ends the session.
-- **Drop-off guard:** at least 70% of started onboardings should complete the diagnostic.
-- **Cost:** $0/month on free tiers; confirmation mail uses custom SMTP.
+- **Authentication & Route Guard:** Support email/password, Google OAuth (only OAuth provider), and logout via Supabase Auth. Email confirmation is mandatory—unverified users cannot reach any protected route or server action. Confirmation emails use a custom free-tier transactional SMTP provider. Google sign-in with the same verified email links to the existing account; unverified emails are never linked. Unauthenticated hits on protected routes redirect to `/login?next={path}`.
+- **Student Profile & Target Goal:** Email signup requires a first name (populated from Google profile on OAuth) stored as display name on `Student`; browser IANA `timezone` is captured once at onboarding (fallback `Asia/Kolkata`) and changed only in settings. `TargetGoal` captures SWE/tech role track (v1 is SWE/tech only), target tier/companies, and a future target date; at most one `active` goal per student (transitions to `expired` when the date passes, checked on read).
+- **Diagnostic & Calibration:** Keep the baseline diagnostic `<= 10` minutes to guard onboarding completion (`>= 70%` of started onboardings) and support 24h signup-to-first-practice activation. Persist diagnostic answers as `PracticeAttempt` rows with `source = 'diagnostic'` before confirming. Skipping stores self-rated topic levels only as a skill profile for roadmap ordering—never in readiness math—and leaves `ReadinessScore` `uncalibrated` until 5 scored attempts exist.
+- **Canonical Seed & Provenance:** Seed `TopicModule` (DSA structured after Striver's A-Z Sheet; Core CS & Aptitude after `prepinsta.com`, structure only—no copied problems/solutions) and diagnostic `PracticeItem` rows with original or openly licensed content. Every `TopicModule`, `PracticeItem`, and answer-key row must carry `source` and `license`.
+- **Durability & Isolation:** Never return or show save success before Postgres commits. Enforce student data isolation: cross-student reads by ID are denied, presented identically to "not found" in UI, and logged as authorization audit events.
+- **Account Deletion:** Confirmed deletion in settings removes the student's auth user and every record they own, retains only a hashed student ID in audit events, and ends the session.
+- **Free-Tier Guardrails:** Operate within `$0/month` constraints (Vercel Hobby, Supabase Free 500 MB DB / 50k MAUs). Surface typed errors on DB/write failures without optimistic success.
 
 ## Technical Decisions
 
-- **Stack:** one Next.js 16.5.0 App Router + TypeScript app, Tailwind v4, Node 22+, `@supabase/supabase-js` 2.120.0, `@supabase/ssr` 0.12.7. Pin unversioned dependencies exactly at first install.
-- **Layout:** domain code in `src/modules/<domain>/` (this epic: `onboarding`); Supabase helpers in `src/lib/supabase/` (`client`, `server`, `proxy`, `admin`); SQL in `supabase/migrations/` and `supabase/seed/`. A module touches only its own tables; others call its exported service functions.
-- **Route interception:** `src/proxy.ts` (not `middleware.ts`) calls `updateSession()`. It is not the authorization boundary: every server action and route handler re-checks the user and email confirmation.
-- **Student row:** a trigger on `auth.users` insert creates it with status `onboarding` (then `active`, `paused`). The app must tolerate a missing row.
-- **RLS:** on for every student-owned table (`auth.uid() = student_id`) and for content tables (read-only to `authenticated`). Attempt, score and snapshot tables are SELECT-only for students; writes go through server code or SECURITY DEFINER functions. Answer keys sit in separate tables with no student SELECT; scoring is server-side.
-- **Service role:** key used only in `admin.ts`, imported only by seed, audit, scoring and account-deletion code, enforced by an ESLint import rule. Never `NEXT_PUBLIC_`.
-- **Audit:** before reading a record by id, the owning module checks ownership. A mismatch writes `authz_denied` (actor, resource type, resource id, time) to append-only `audit_events` and returns `FORBIDDEN`. Students cannot read the table.
-- **Telemetry:** one `events` table (`student_id`, `name`, `props jsonb`, `occurred_at`), written server-side through `log_event()`, unreadable by students, never holding name or email. Fixed names for this epic: `student_created`, `onboarding_started`, `diagnostic_started`, `diagnostic_completed`, `diagnostic_skipped`.
-- **Taxonomy:** DSA, Core CS and Aptitude. Every PracticeItem references a canonical TopicModule (stable text ID) and a tier (`easy`, `medium`, `hard`).
-- **TargetGoal:** at most one `active` per student (partial unique index); becomes `expired` when its date passes, checked on read.
-- **ReadinessScore v1:** computed only from recorded attempts: per-topic accuracy over the last 30 days, weighted easy 1, medium 2, hard 3; averaged across the active Roadmap's topics (unattempted count 0), scaled 0-100. `uncalibrated`, with no number, until 5 scored attempts. Each recomputation writes a ReadinessSnapshot.
-- **Timezone:** store the browser IANA zone on the student at onboarding (fallback `Asia/Kolkata`); each attempt also stores the zone at write time.
-- **Deletion:** student-owned tables cascade from `students`, which cascades from `auth.users`. Delete the auth user via the admin module; `audit_events` keep only a hashed student id.
-- **Conventions:** snake_case plural tables; uuid keys for student records; `timestamptz` in UTC; `{ ok: true, data } | { ok: false, error: { code, message } }` results. Submits carry an idempotency key, unique per student; a retry returns the existing row.
+- **Modular Monolith & Proxy:** Next.js `16.5.0` App Router + TypeScript, with `src/modules/onboarding/` owning onboarding tables and exposing service functions (no cross-module direct table access). `src/proxy.ts` calls `updateSession()` (`src/lib/supabase/proxy.ts`) to refresh cookies; every server action and route handler re-checks auth and email confirmation independently.
+- **Supabase Stack & Secrets:** `@supabase/supabase-js` `2.120.0`, `@supabase/ssr` `0.12.7`, Node `22+`. Never expose `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` via `NEXT_PUBLIC_`. Restrict `SUPABASE_SERVICE_ROLE_KEY` to `src/lib/supabase/admin.ts`, imported only by seed, audit, scoring, and account-deletion code (enforced via ESLint `no-restricted-imports`).
+- **Schema, RLS & Writes:**
+  - `students` row (`status`: `onboarding` -> `active` <-> `paused`) is inserted by DB trigger on `auth.users` insert; app logic also handles/backfills a missing row.
+  - RLS on every table: `auth.uid() = student_id` on student-owned tables; `SELECT`-only for `authenticated` on `topic_modules`, `practice_items`, attempts, scores, and snapshots. All writes go through server actions, route handlers, or `SECURITY DEFINER` functions.
+  - Answer keys and reference solutions live in separate tables with **no** student `SELECT` policy; scoring is server-side.
+  - Submit actions require a client idempotency key with a unique constraint on `(student_id, idempotency_key)` so retries return the existing row.
+  - Student-owned tables reference `students(id) ON DELETE CASCADE`; `students` references `auth.users ON DELETE CASCADE`.
+- **Audit Log & Telemetry:**
+  - Explicit server ownership checks before reading by ID; mismatch inserts `authz_denied` (actor, resource type, resource id, `occurred_at`) into append-only `audit_events` via admin client (no student `SELECT`/`UPDATE`/`DELETE`) and returns `{ ok: false, error: { code: 'FORBIDDEN' } }`.
+  - Single Postgres `events` table (`student_id`, `name`, `props jsonb`, `occurred_at`) written only via `SECURITY DEFINER` `log_event()` stamping `auth.uid()`, no student `SELECT`. Never store name or email in `props`. Epic 1 events: `student_created`, `onboarding_started`, `diagnostic_started`, `diagnostic_completed`, `diagnostic_skipped`.
+- **Initial ReadinessScore:** Server-computed from last 30 days of scored attempts (`diagnostic` attempts included). Per `TopicModule`: difficulty-weighted accuracy (`easy`: 1, `medium`: 2, `hard`: 3; `self_reported` half weight), averaged across active roadmap modules (unattempted = 0), scaled `0–100`; `uncalibrated` under 5 scored attempts (`stale` after 14 days idle or while `paused`). Writes a `ReadinessSnapshot` on recomputation.
+- **Conventions:** `snake_case` plural SQL tables (`uuid` PKs for student rows, stable `text` slugs for canonical content), UTC `timestamptz`, typed responses `{ ok: true, data }` / `{ ok: false, error: { code, message } }`.
 
 ## UX & Interaction Patterns
 
-- Compose screens only from shadcn/ui components installed via the shadcn MCP, plus DESIGN.md theme tokens. No raw hex, no other UI libraries; Card radius/shadow is the only allowed edit to an installed file. Ship light, dark and system themes.
-- **Layouts:** auth pages use a centered card on graph paper; the workspace uses the sidebar shell, showing only shipped surfaces (Today plus the account menu); the diagnostic uses the focus layout, with no sidebar and an Exit that confirms if progress would be lost.
-- **Today:** `/workspace` is a placeholder in 1.1; 1.2 replaces it with a diagnostic next-step card. One primary action per view.
-- **Redirects:** logged-out hits go to `/login?next={path}` and return there after login.
-- **Forms:** validate on submit, then per field; field errors inline, server errors in one Alert above the button and never as toasts.
-- **Saving:** show success only after the server confirms. On failure, keep the answer on screen and offer a retry.
-- **Denials:** another student's record looks exactly like "not found"; never say "access denied". Signing up with a registered email shows the same check-email page.
-- **Destructive actions:** AlertDialog naming the consequence, Cancel focused.
-- **Voice and access:** calm, plain sentence case, no emoji or exclamation marks. WCAG 2.2 AA contrast and full keyboard use; laptop-first, fully usable on phones.
+- **Design System:** Study-notebook theme using only `shadcn/ui` primitives installed via shadcn MCP (`src/components/ui/`) and CSS tokens (`Lexend` UI, `JetBrains Mono` code, `--radius: 0.5rem`, light/dark via `next-themes` `attribute="class"`). No raw hex values, no card shadows (hairline borders only), no emoji, `lucide-react` icons only.
+- **Visual Hierarchy:** Ink blue (`primary`) for one primary action per view; highlighter (`highlight-soft` / `highlight`) strictly for the active sidebar item and at most one next-step card per screen. Graph-paper ground appears **only** on auth and check-email pages.
+- **Surfaces & Flows:**
+  - **Auth (`/login`, `/signup`, `/check-email`):** Centered `400px` card on graph-paper ground; `Tabs` switch `/login` and `/signup` preserving email; Google button ("Continue with Google") above email form; password toggle and "At least 6 characters." helper on signup; `/check-email` shown for both new and existing emails; unconfirmed login shows `Alert` with a 60s-cooldown **Resend link** ghost button.
+  - **Today (`/workspace`):** App shell (`240px` `Sidebar` collapsible to icon rail on tablet, `Sheet` on mobile, listing only shipped surfaces + footer account menu with name, email, Theme, Sign out), breadcrumb top bar, `"Welcome, {firstName}."` heading, and one next-step card (placeholder in 1.1, diagnostic CTA in 1.2). `/` redirects to `/workspace` or `/login`.
+  - **Diagnostic (`/diagnostic`):** Focus layout (no sidebar, slim top bar, `max-w-3xl` column, explicit "Exit" with `AlertDialog` confirmation if progress would be lost).
+- **Forms, States & Accessibility:** Validate on submit then on change (`Field` + `FieldError`, focus first invalid field); server errors in `Alert variant="destructive"` above submit; `Spinner` + verb on pending buttons; `Skeleton` matching layout for loading; `sonner` toasts only for actionless confirmations ("Saved.", "Signed out."); `AlertDialog` (Cancel focused) for account deletion. Calm, sentence-case second-person copy; WCAG 2.2 AA contrast and keyboard flow (`h1` focus on navigation, `>= 40px` controls, `16px` inputs, `tabular-nums` for numbers).
 
 ## Cross-Story Dependencies
 
-- 1.1 blocks everything and needs a person to provision Supabase, keys, the Google provider and SMTP. 1.5 and 1.3 need 1.1; 1.2 needs 1.3 and 1.5; 1.4 needs 1.1 and 1.5.
-- 1.2 writes attempts and scores that the practice and readiness modules own in later epics, so it must establish those tables and service seams.
-- **Unresolved:** the score formula averages over the active Roadmap, which does not exist until Epic 2 story 2.1. Settle the topic set for the initial score before building 1.2.
-- Story 2.1 needs the goal and diagnostic profile from 1.2; Epics 2-5 read the 1.3 taxonomy; all epics use the 1.5 audit log, and Epics 3, 4 and 6 emit through its events table; story 6.1 needs 1.1.
+- **Build sequence (1.1 -> 1.5 -> 1.3 -> 1.2 -> 1.4):** 1.1 creates auth/RLS/workspace substrate (requires human setup of Supabase project/keys, Google OAuth, custom SMTP); 1.5 (depends on 1.1) adds audit/telemetry before student prep records; 1.3 (depends on 1.1) seeds taxonomy/items before diagnostic; 1.2 (depends on 1.3, 1.5) persists goal/diagnostic/initial readiness; 1.4 (depends on 1.1, 1.5) implements cascading account deletion with hashed audit retention.
+- **Downstream Consumers:** `E02`–`E06` build on 1.1 (auth/RLS) and 1.5 (audit/telemetry); `E02`–`E05` read 1.3's canonical `TopicModule` taxonomy; `E02` (story 2.1) depends on 1.2 (`TargetGoal` and diagnostic/self-rating profile); `E06` (story 6.1) depends on 1.1 for authenticated sessions.

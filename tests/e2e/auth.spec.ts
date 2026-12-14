@@ -121,6 +121,24 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
       page.getByText("Your workspace is ready. Your starting point comes next.")
     ).toBeVisible();
 
+    if (linkRes.data.user?.id) {
+      const eventsDb = new Pool({
+        connectionString: requireEnv("SUPABASE_DB_URL"),
+      });
+      try {
+        const eventsRes = await eventsDb.query<{ name: string }>(
+          `select name from public.events where student_id = $1 order by name`,
+          [linkRes.data.user.id]
+        );
+        expect(eventsRes.rows.map((r) => r.name)).toEqual([
+          "onboarding_started",
+          "student_created",
+        ]);
+      } finally {
+        await eventsDb.end();
+      }
+    }
+
     // Logged-in visit to /login or /signup redirects to /workspace.
     await page.goto("/login");
     await expect(page).toHaveURL(/\/workspace$/);
