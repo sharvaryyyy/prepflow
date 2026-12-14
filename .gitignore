@@ -1,5 +1,9 @@
-.agents\skills
-.agents/
-skills-lock.json
-_bmad/
-.claude/
+# BMad v6.12.4 is committed so everyone uses the same version.
+# Only personal settings and generated files stay out.
+_bmad/config.user.toml
+_bmad/core/config.yaml
+_bmad/bmm/config.yaml
+_bmad/custom/*.user.toml
+.claude/settings.local.json
+__pycache__/
+.DS_Store
