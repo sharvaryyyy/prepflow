@@ -1,0 +1,303 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import {
+  AUTH_MESSAGES,
+  isAlreadyRegisteredAuthError,
+  mapAuthError,
+} from "./errors";
+import type { ActionResult } from "./types";
+import {
+  getSafeNextPath,
+  validateEmail,
+  validateFirstName,
+  validatePassword,
+} from "./validation";
+
+function parseOriginCandidate(candidate: string): string | undefined {
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return undefined;
+    }
+    return parsed.origin;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function getRequestOrigin(): Promise<string | undefined> {
+  const headerStore = await headers();
+  const originHeader = headerStore.get("origin")?.trim();
+  if (originHeader && originHeader !== "null") {
+    const validOrigin = parseOriginCandidate(originHeader);
+    if (validOrigin) return validOrigin;
+  }
+
+  const rawHost =
+    headerStore.get("x-forwarded-host") ?? headerStore.get("host");
+  const firstHost = rawHost?.split(",")[0]?.trim();
+  if (!firstHost) return undefined;
+
+  const rawProto = headerStore.get("x-forwarded-proto");
+  const firstProto = rawProto?.split(",")[0]?.trim() || "http";
+  return parseOriginCandidate(`${firstProto}://${firstHost}`);
+}
+
+export async function loginWithEmailAction(input: {
+  email: string;
+  password: string;
+  next?: string;
+}): Promise<ActionResult<{ redirectTo: string }>> {
+  const email = input.email.trim();
+  const fieldErrors: Record<string, string> = {};
+
+  const emailError = validateEmail(email);
+  if (emailError) fieldErrors.email = emailError;
+
+  const passwordError = validatePassword(input.password, "login");
+  if (passwordError) fieldErrors.password = passwordError;
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Check the highlighted fields.",
+        fieldErrors,
+      },
+    };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password: input.password,
+    });
+
+    if (error) {
+      return {
+        ok: false,
+        error: mapAuthError(error, { email, mode: "login" }),
+      };
+    }
+
+    if (!data.user || !data.user.email_confirmed_at) {
+      await supabase.auth.signOut().catch(() => undefined);
+      return {
+        ok: false,
+        error: {
+          code: "EMAIL_NOT_CONFIRMED",
+          message: AUTH_MESSAGES.emailUnconfirmedWithEmail(email),
+        },
+      };
+    }
+
+    // Ensure a Student row exists even if the signup trigger missed it.
+    const { data: student } = await supabase
+      .from("students")
+      .select("id")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
+    if (!student) {
+      await supabase.rpc("ensure_student");
+    }
+
+    return {
+      ok: true,
+      data: {
+        redirectTo: getSafeNextPath(input.next, "/workspace"),
+      },
+    };
+  } catch (error) {
+    console.error("loginWithEmailAction failed:", error);
+    return {
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: AUTH_MESSAGES.serviceUnavailable,
+      },
+    };
+  }
+}
+
+export async function signupWithEmailAction(input: {
+  firstName: string;
+  email: string;
+  password: string;
+  next?: string;
+}): Promise<ActionResult<{ email: string; redirectTo: string }>> {
+  const firstName = input.firstName.trim();
+  const email = input.email.trim();
+  const fieldErrors: Record<string, string> = {};
+
+  const firstNameError = validateFirstName(firstName);
+  if (firstNameError) fieldErrors.firstName = firstNameError;
+
+  const emailError = validateEmail(email);
+  if (emailError) fieldErrors.email = emailError;
+
+  const passwordError = validatePassword(input.password, "signup");
+  if (passwordError) fieldErrors.password = passwordError;
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Check the highlighted fields.",
+        fieldErrors,
+      },
+    };
+  }
+
+  const checkEmailParams = new URLSearchParams({ email });
+  const safeNext = input.next ? getSafeNextPath(input.next, "/workspace") : "";
+  if (safeNext) {
+    checkEmailParams.set("next", safeNext);
+  }
+  const checkEmailPath = `/check-email?${checkEmailParams.toString()}`;
+
+  try {
+    const supabase = await createClient();
+    const origin = await getRequestOrigin();
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password: input.password,
+      options: {
+        data: {
+          first_name: firstName,
+        },
+        ...(origin ? { emailRedirectTo: `${origin}/auth/confirm` } : {}),
+      },
+    });
+
+    if (error) {
+      if (isAlreadyRegisteredAuthError(error)) {
+        return {
+          ok: true,
+          data: {
+            email,
+            redirectTo: checkEmailPath,
+          },
+        };
+      }
+
+      return {
+        ok: false,
+        error: mapAuthError(error, { email, mode: "signup" }),
+      };
+    }
+
+    // Supabase returns empty identities when email is already registered and confirmed.
+    if (
+      data.user &&
+      Array.isArray(data.user.identities) &&
+      data.user.identities.length === 0
+    ) {
+      return {
+        ok: true,
+        data: {
+          email,
+          redirectTo: checkEmailPath,
+        },
+      };
+    }
+
+    if (data.session && data.user?.email_confirmed_at) {
+      await supabase.rpc("ensure_student");
+      return {
+        ok: true,
+        data: {
+          email,
+          redirectTo: safeNext || "/workspace",
+        },
+      };
+    }
+
+    return {
+      ok: true,
+      data: {
+        email,
+        redirectTo: checkEmailPath,
+      },
+    };
+  } catch (error) {
+    console.error("signupWithEmailAction failed:", error);
+    return {
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: AUTH_MESSAGES.serviceUnavailable,
+      },
+    };
+  }
+}
+
+export async function resendConfirmationAction(input: {
+  email: string;
+}): Promise<ActionResult<{ email: string }>> {
+  const email = input.email.trim();
+  const emailError = validateEmail(email);
+
+  if (emailError) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: emailError,
+        fieldErrors: { email: emailError },
+      },
+    };
+  }
+
+  try {
+    const supabase = await createClient();
+    const origin = await getRequestOrigin();
+
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: origin ? { emailRedirectTo: `${origin}/auth/confirm` } : undefined,
+    });
+
+    if (error) {
+      const mapped = mapAuthError(error, { email, mode: "resend" });
+      if (
+        mapped.code === "RATE_LIMITED" ||
+        mapped.code === "SERVICE_UNAVAILABLE"
+      ) {
+        return { ok: false, error: mapped };
+      }
+      // Never disclose whether the email exists or is already confirmed.
+      return { ok: true, data: { email } };
+    }
+
+    return { ok: true, data: { email } };
+  } catch (error) {
+    console.error("resendConfirmationAction failed:", error);
+    return {
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: AUTH_MESSAGES.serviceUnavailable,
+      },
+    };
+  }
+}
+
+export async function signOutAction(): Promise<void> {
+  try {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  } catch (error) {
+    console.error("signOutAction failed:", error);
+  }
+
+  redirect("/login?signedOut=1");
+}

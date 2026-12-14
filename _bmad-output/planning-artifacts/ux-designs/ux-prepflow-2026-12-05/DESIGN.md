@@ -334,7 +334,7 @@ It's paper, so depth comes from tone and hairlines, not shadows. Cards sit on `{
 
 ## Components
 
-**The rule:** install every primitive from the shadcn registry through the shadcn MCP, then use it as installed. Choose variants through props (`variant`, `size`). The only allowed edits to installed files are the ones listed in this section.
+**The rule:** install every primitive from the shadcn registry through the shadcn MCP, then use it as installed unless an allowed edit is listed below. Choose variants through props (`variant`, `size`). The only allowed edits to installed files are the ones listed in this section.
 
 Inventory by surface (install a component when its first story needs it):
 
@@ -351,8 +351,9 @@ Inventory by surface (install a component when its first story needs it):
 
 Allowed edits and PrepFlow pieces (each built only from shadcn parts):
 
-- **Card.** Swap `rounded-xl` for `rounded-lg` and remove `shadow-sm` in `card.tsx`. This is the only edit to an installed component's file.
-- **Button.** Use the shadcn variants exactly as installed: `default` (ink blue) for the one primary action, `outline` for secondary and Google sign-in, `ghost` for toolbars and nav, `destructive` for destructive confirms, `link` for inline links. Size `default` (40px) in forms, `lg` (44px) for auth and next-step actions.
+- **Card.** Swap `rounded-xl` for `rounded-lg` and remove `shadow-sm` in `card.tsx`.
+- **Button.** Use the shadcn variants (`default` ink blue for the one primary action, `outline` for secondary and Google sign-in, `ghost` for toolbars and nav, `destructive` for destructive confirms, `link` for inline links). Allowed edit in `button.tsx`: set `default` to `h-10` (40px), `lg` to `h-11` (44px), and matching `icon` (`size-10`) and `icon-lg` (`size-11`) sizes; use `default` in forms and `lg` for auth and next-step actions.
+- **Input.** Allowed edit in `input.tsx`: set height to `h-10` (40px) and keep `text-base` (16px) across all breakpoints (remove `md:text-sm`).
 - **Google button.** A `Button variant="outline" size="lg"` with the official multi-color Google "G" mark, labeled "Continue with Google". This is the only multi-color icon in the app.
 - **Auth layout** (`src/components/auth/auth-layout.tsx`): the graph-paper ground, the logo and a centered `Card`. Login, signup and check-email all use it.
 - **App sidebar** (`src/components/shell/app-sidebar.tsx`): the shadcn `Sidebar` with `collapsible="icon"`. The active item uses `bg-sidebar-accent text-sidebar-accent-foreground` (the highlighter). Idle items use `text-muted-foreground`. Icons come from `lucide-react` at 18px.
