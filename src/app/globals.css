@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Colors are copied from DESIGN.md (shadcn theme mapping). Change them there first. */
+:root {
+  --radius: 0.5rem;
+  --background: #F4F6FB; --foreground: #14213D;
+  --card: #FFFFFF; --card-foreground: #14213D;
+  --popover: #FFFFFF; --popover-foreground: #14213D;
+  --primary: #1B3FA0; --primary-foreground: #FFFFFF;
+  --secondary: #EEF1F8; --secondary-foreground: #14213D;
+  --muted: #EEF1F8; --muted-foreground: #4E5A73;
+  --accent: #EEF1F8; --accent-foreground: #14213D;
+  --destructive: #B42318; --destructive-foreground: #FFFFFF;
+  --border: #C9D2E6; --input: #7A86A1; --ring: #1B3FA0;
+  --chart-1: #1B3FA0; --chart-2: #E8A317; --chart-3: #2E8B6A; --chart-4: #C2410C; --chart-5: #6B7A99;
+  --sidebar: #FFFFFF; --sidebar-foreground: #14213D;
+  --sidebar-primary: #1B3FA0; --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #FFF1A8; --sidebar-accent-foreground: #14213D;
+  --sidebar-border: #C9D2E6; --sidebar-ring: #1B3FA0;
+  /* PrepFlow brand-layer additions */
+  --highlight: #FFE45C; --highlight-soft: #FFF1A8; --highlight-foreground: #14213D;
+  --destructive-surface: #FDECEC;
+  --success: #1E7F4F; --warning: #9A5B00; --grid: #DFE5F2;
+}
+.dark {
+  --background: #0E1526; --foreground: #E6EBF5;
+  --card: #141D33; --card-foreground: #E6EBF5;
+  --popover: #141D33; --popover-foreground: #E6EBF5;
+  --primary: #8FA8FF; --primary-foreground: #0E1526;
+  --secondary: #1C2741; --secondary-foreground: #E6EBF5;
+  --muted: #1C2741; --muted-foreground: #A3AEC6;
+  --accent: #1C2741; --accent-foreground: #E6EBF5;
+  --destructive: #F87171; --destructive-foreground: #0E1526;
+  --border: #2A3656; --input: #66759C; --ring: #8FA8FF;
+  --chart-1: #8FA8FF; --chart-2: #F0B44C; --chart-3: #5CC795; --chart-4: #FB8A5C; --chart-5: #A3AEC6;
+  --sidebar: #141D33; --sidebar-foreground: #E6EBF5;
+  --sidebar-primary: #8FA8FF; --sidebar-primary-foreground: #0E1526;
+  --sidebar-accent: #2E2A12; --sidebar-accent-foreground: #FFE45C;
+  --sidebar-border: #2A3656; --sidebar-ring: #8FA8FF;
+  --highlight: #FFE45C; --highlight-soft: #2E2A12; --highlight-foreground: #FFE45C;
+  --destructive-surface: #2A1416;
+  --success: #5CC795; --warning: #F0B44C; --grid: #1A2440;
+}
+
+@theme inline {
+  --font-sans: var(--font-lexend);
+  --font-mono: var(--font-jetbrains-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-highlight: var(--highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-grid: var(--grid);
+}
+
+/* Type roles from DESIGN.md (Typography). */
+@theme {
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 600;
+  --text-h1: 1.875rem;
+  --text-h1--line-height: 1.15;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 600;
+
+  /* Named layout tokens from DESIGN.md (Layout & Spacing). */
+  --spacing-topbar: 60px;
+  --spacing-page-x: 28px;
+  --spacing-page-x-mobile: 16px;
+  --container-content-max: 1120px;
+  --container-auth-card: 400px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-base text-foreground;
+    line-height: 1.6;
+  }
+}
+
+/* Graph paper: auth and check-email pages only. */
+@utility bg-graph-paper {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
