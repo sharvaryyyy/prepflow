@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seed": "node supabase/seed/run.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -48,6 +49,6 @@
     "vitest": "5.1.2"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   }
 }
