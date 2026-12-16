@@ -78,7 +78,9 @@ const loadAuthenticatedStudent = cache(
 
     const { data: existingStudent, error: selectError } = await supabase
       .from("students")
-      .select("id, display_name, status, created_at, updated_at")
+      .select(
+        "id, display_name, status, timezone, timezone_captured_at, created_at, updated_at"
+      )
       .eq("id", user.id)
       .maybeSingle();
 

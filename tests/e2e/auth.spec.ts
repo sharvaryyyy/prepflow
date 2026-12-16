@@ -118,7 +118,7 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
       page.getByRole("heading", { name: "Welcome, Aarav." })
     ).toBeVisible();
     await expect(
-      page.getByText("Your workspace is ready. Your starting point comes next.")
+      page.getByRole("heading", { name: "Set your target goal" })
     ).toBeVisible();
 
     if (linkRes.data.user?.id) {

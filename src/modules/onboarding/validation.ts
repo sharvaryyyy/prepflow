@@ -1,7 +1,257 @@
+import {
+  ROLE_TRACKS,
+  TARGET_TIERS,
+  type RoleTrack,
+  type SaveTargetGoalInput,
+  type TargetTier,
+} from "./types";
+
 export const MIN_PASSWORD_LENGTH = 6;
 export const MAX_FIRST_NAME_LENGTH = 80;
+export const DEFAULT_TIMEZONE = "Asia/Kolkata";
+export const MAX_TIMEZONE_LENGTH = 100;
+export const MAX_TARGET_COMPANIES_LENGTH = 200;
+
+export const ROLE_TRACK_LABELS: Record<RoleTrack, string> = {
+  swe_tech: "SWE / Tech",
+};
+
+export const TARGET_TIER_OPTIONS: ReadonlyArray<{
+  value: TargetTier;
+  label: string;
+}> = [
+  { value: "faang_big_tech", label: "FAANG / Big Tech" },
+  { value: "product_startups", label: "Product companies & startups" },
+  { value: "service_campus", label: "Service-based & campus placements" },
+];
+
+export const TARGET_TIER_LABELS: Record<TargetTier, string> = {
+  faang_big_tech: "FAANG / Big Tech",
+  product_startups: "Product companies & startups",
+  service_campus: "Service-based & campus placements",
+};
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+let cachedSupportedTimezones: Set<string> | null = null;
+
+function getSupportedTimezones(): Set<string> | null {
+  if (cachedSupportedTimezones) return cachedSupportedTimezones;
+  if (
+    typeof Intl !== "undefined" &&
+    typeof Intl.supportedValuesOf === "function"
+  ) {
+    try {
+      cachedSupportedTimezones = new Set(Intl.supportedValuesOf("timeZone"));
+      return cachedSupportedTimezones;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function isValidIanaTimezone(
+  candidate: string | null | undefined
+): boolean {
+  if (typeof candidate !== "string") return false;
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed.length > MAX_TIMEZONE_LENGTH || /\s/.test(trimmed)) {
+    return false;
+  }
+
+  const supported = getSupportedTimezones();
+  if (supported?.has(trimmed)) {
+    return true;
+  }
+
+  if (trimmed !== "UTC" && !trimmed.includes("/")) {
+    return false;
+  }
+
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: trimmed });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeTimezone(
+  candidate: string | null | undefined
+): string {
+  if (!isValidIanaTimezone(candidate)) {
+    return DEFAULT_TIMEZONE;
+  }
+  return candidate!.trim();
+}
+
+export function getTodayInTimezone(
+  timezone: string,
+  now = new Date()
+): string {
+  const validTz = normalizeTimezone(timezone);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: validTz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  return `${year}-${month}-${day}`;
+}
+
+export function getTomorrowInTimezone(
+  timezone: string,
+  now = new Date()
+): string {
+  const todayIso = getTodayInTimezone(timezone, now);
+  const [yearStr, monthStr, dayStr] = todayIso.split("-");
+  const next = new Date(
+    Date.UTC(Number(yearStr), Number(monthStr) - 1, Number(dayStr) + 1)
+  );
+  return next.toISOString().slice(0, 10);
+}
+
+export function isValidIsoDate(dateStr: string): boolean {
+  const match = ISO_DATE_PATTERN.exec(dateStr);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
+  return (
+    utcDate.getUTCFullYear() === year &&
+    utcDate.getUTCMonth() === month - 1 &&
+    utcDate.getUTCDate() === day
+  );
+}
+
+export function formatTargetDate(targetDate: string): string {
+  if (!isValidIsoDate(targetDate)) return targetDate;
+  const [year, month, day] = targetDate.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+export function validateRoleTrack(
+  roleTrack: string | null | undefined
+): string | null {
+  if (roleTrack === undefined || roleTrack === null) return null;
+  if (typeof roleTrack !== "string") {
+    return "PrepFlow v1 supports SWE and tech tracks only.";
+  }
+  const trimmed = roleTrack.trim();
+  if (!trimmed || !ROLE_TRACKS.includes(trimmed as RoleTrack)) {
+    return "PrepFlow v1 supports SWE and tech tracks only.";
+  }
+  return null;
+}
+
+export function validateTargetTier(targetTier: string): string | null {
+  const trimmed = typeof targetTier === "string" ? targetTier.trim() : "";
+  if (!trimmed || !TARGET_TIERS.includes(trimmed as TargetTier)) {
+    return "Choose your target tier.";
+  }
+  return null;
+}
+
+export function validateTargetCompanies(
+  targetCompanies: string | null | undefined
+): string | null {
+  if (targetCompanies === undefined || targetCompanies === null) return null;
+  if (typeof targetCompanies !== "string") {
+    return "Enter valid company names.";
+  }
+  const trimmed = targetCompanies.trim();
+  if (trimmed.length > MAX_TARGET_COMPANIES_LENGTH) {
+    return `Target companies must be ${MAX_TARGET_COMPANIES_LENGTH} characters or fewer.`;
+  }
+  return null;
+}
+
+export function validateTargetDate(
+  targetDate: string,
+  timezone: string,
+  now = new Date()
+): string | null {
+  const trimmed = typeof targetDate === "string" ? targetDate.trim() : "";
+  if (!trimmed) {
+    return "Choose a target date.";
+  }
+  if (!isValidIsoDate(trimmed)) {
+    return "Enter a valid target date.";
+  }
+  const today = getTodayInTimezone(timezone, now);
+  if (trimmed <= today) {
+    return "Choose a date after today.";
+  }
+  return null;
+}
+
+export function validateTargetGoalInput(
+  input: SaveTargetGoalInput,
+  effectiveTimezone: string,
+  now = new Date()
+):
+  | {
+      ok: true;
+      value: {
+        roleTrack: RoleTrack;
+        targetTier: TargetTier;
+        targetCompanies: string;
+        targetDate: string;
+        timezone: string;
+      };
+    }
+  | { ok: false; fieldErrors: Record<string, string> } {
+  const normalizedTz = normalizeTimezone(effectiveTimezone);
+  const fieldErrors: Record<string, string> = {};
+
+  const roleTrackError = validateRoleTrack(input.roleTrack);
+  if (roleTrackError) fieldErrors.roleTrack = roleTrackError;
+
+  const targetTierError = validateTargetTier(input.targetTier);
+  if (targetTierError) fieldErrors.targetTier = targetTierError;
+
+  const targetCompaniesError = validateTargetCompanies(input.targetCompanies);
+  if (targetCompaniesError) fieldErrors.targetCompanies = targetCompaniesError;
+
+  const targetDateError = validateTargetDate(
+    input.targetDate,
+    normalizedTz,
+    now
+  );
+  if (targetDateError) fieldErrors.targetDate = targetDateError;
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
+  }
+
+  return {
+    ok: true,
+    value: {
+      roleTrack: "swe_tech",
+      targetTier: input.targetTier.trim() as TargetTier,
+      targetCompanies:
+        typeof input.targetCompanies === "string"
+          ? input.targetCompanies.trim()
+          : "",
+      targetDate: input.targetDate.trim(),
+      timezone: normalizedTz,
+    },
+  };
+}
 
 export function getSafeNextPath(
   next: string | null | undefined,

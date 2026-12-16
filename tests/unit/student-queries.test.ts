@@ -71,6 +71,8 @@ const STUDENT_A = {
   id: "11111111-1111-1111-1111-111111111111",
   display_name: "Aarav",
   status: "onboarding" as const,
+  timezone: "Asia/Kolkata",
+  timezone_captured_at: null,
   created_at: "2026-12-14T00:00:00Z",
   updated_at: "2026-12-14T00:00:00Z",
 };

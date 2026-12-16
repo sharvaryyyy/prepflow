@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -8,7 +9,12 @@ import {
   isAlreadyRegisteredAuthError,
   mapAuthError,
 } from "./errors";
-import type { ActionResult } from "./types";
+import { saveTargetGoal } from "./goal";
+import type {
+  ActionResult,
+  SaveTargetGoalInput,
+  TargetGoalRecord,
+} from "./types";
 import {
   getSafeNextPath,
   validateEmail,
@@ -300,4 +306,38 @@ export async function signOutAction(): Promise<void> {
   }
 
   redirect("/login?signedOut=1");
+}
+
+export async function saveTargetGoalAction(
+  input: SaveTargetGoalInput
+): Promise<ActionResult<TargetGoalRecord>> {
+  try {
+    const result = await saveTargetGoal(input);
+    if (result.ok) {
+      try {
+        revalidatePath("/workspace");
+      } catch (revalidateError) {
+        const isMissingStore =
+          revalidateError instanceof Error &&
+          revalidateError.message.includes("static generation store missing");
+        if (!isMissingStore) {
+          console.error(
+            "saveTargetGoalAction revalidatePath failed:",
+            revalidateError
+          );
+          throw revalidateError;
+        }
+      }
+    }
+    return result;
+  } catch (error) {
+    console.error("saveTargetGoalAction failed:", error);
+    return {
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: AUTH_MESSAGES.serviceUnavailable,
+      },
+    };
+  }
 }

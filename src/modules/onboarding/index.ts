@@ -5,6 +5,11 @@ export {
   type RecordAuthzDeniedInput,
 } from "./audit";
 export { AUTH_MESSAGES, mapAuthError } from "./errors";
+export {
+  getActiveTargetGoal,
+  getTargetGoalById,
+  saveTargetGoal,
+} from "./goal";
 export { requireStudent, requireStudentOrRedirect } from "./require-student";
 export { getStudentById } from "./student-queries";
 export {
@@ -14,23 +19,47 @@ export {
   logTelemetryEvent,
 } from "./telemetry";
 export {
+  ROLE_TRACKS,
+  TARGET_TIERS,
   TELEMETRY_EVENT_NAMES,
   type ActionError,
   type ActionResult,
   type AuditEventType,
   type AuditResourceType,
+  type RoleTrack,
+  type SaveTargetGoalInput,
   type StudentRecord,
   type StudentStatus,
+  type TargetGoalRecord,
+  type TargetGoalStatus,
+  type TargetTier,
   type TelemetryEventName,
   type TelemetryEventProps,
 } from "./types";
 export {
+  DEFAULT_TIMEZONE,
   extractDisplayName,
+  formatTargetDate,
   formatWorkspaceGreeting,
   getSafeNextPath,
+  getTodayInTimezone,
+  getTomorrowInTimezone,
+  isValidIanaTimezone,
+  isValidIsoDate,
   MAX_FIRST_NAME_LENGTH,
+  MAX_TARGET_COMPANIES_LENGTH,
+  MAX_TIMEZONE_LENGTH,
   MIN_PASSWORD_LENGTH,
+  normalizeTimezone,
+  ROLE_TRACK_LABELS,
+  TARGET_TIER_LABELS,
+  TARGET_TIER_OPTIONS,
   validateEmail,
   validateFirstName,
   validatePassword,
+  validateRoleTrack,
+  validateTargetCompanies,
+  validateTargetDate,
+  validateTargetGoalInput,
+  validateTargetTier,
 } from "./validation";

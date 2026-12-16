@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const {
   mockHeadersGet,
   mockRedirect,
+  mockRevalidatePath,
+  mockSaveTargetGoal,
   mockSignInWithPassword,
   mockSignUp,
   mockResend,
@@ -18,6 +20,8 @@ const {
     error.digest = `NEXT_REDIRECT;replace;${url};307;`;
     throw error;
   });
+  const revalidatePath = vi.fn();
+  const saveTargetGoal = vi.fn();
   const signInWithPassword = vi.fn();
   const signUp = vi.fn();
   const resend = vi.fn();
@@ -30,6 +34,8 @@ const {
   return {
     mockHeadersGet: headersGet,
     mockRedirect: redirect,
+    mockRevalidatePath: revalidatePath,
+    mockSaveTargetGoal: saveTargetGoal,
     mockSignInWithPassword: signInWithPassword,
     mockSignUp: signUp,
     mockResend: resend,
@@ -41,6 +47,10 @@ const {
 
 vi.mock("server-only", () => ({}));
 
+vi.mock("next/cache", () => ({
+  revalidatePath: mockRevalidatePath,
+}));
+
 vi.mock("next/headers", () => ({
   headers: async () => ({
     get: mockHeadersGet,
@@ -49,6 +59,10 @@ vi.mock("next/headers", () => ({
 
 vi.mock("next/navigation", () => ({
   redirect: mockRedirect,
+}));
+
+vi.mock("@/modules/onboarding/goal", () => ({
+  saveTargetGoal: mockSaveTargetGoal,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -74,6 +88,7 @@ import {
   getRequestOrigin,
   loginWithEmailAction,
   resendConfirmationAction,
+  saveTargetGoalAction,
   signOutAction,
   signupWithEmailAction,
 } from "@/modules/onboarding/actions";
@@ -190,5 +205,106 @@ describe("onboarding server actions", () => {
   test("signOutAction signs out and redirects to /login?signedOut=1", async () => {
     await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT:/login?signedOut=1");
     expect(mockSignOut).toHaveBeenCalled();
+  });
+
+  test("saveTargetGoalAction delegates to saveTargetGoal and revalidates /workspace on success", async () => {
+    const savedGoal = {
+      id: "goal-1",
+      student_id: "u1",
+      role_track: "swe_tech",
+      target_tier: "product_startups",
+      target_companies: "Razorpay",
+      target_date: "2027-03-01",
+      status: "active",
+      created_at: "2026-12-16T00:00:00Z",
+      updated_at: "2026-12-16T00:00:00Z",
+    };
+    mockSaveTargetGoal.mockResolvedValueOnce({ ok: true, data: savedGoal });
+
+    const okResult = await saveTargetGoalAction({
+      roleTrack: "swe_tech",
+      targetTier: "product_startups",
+      targetCompanies: "Razorpay",
+      targetDate: "2027-03-01",
+      timezone: "Asia/Kolkata",
+    });
+
+    expect(okResult).toEqual({ ok: true, data: savedGoal });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/workspace");
+
+    mockRevalidatePath.mockClear();
+    mockSaveTargetGoal.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Check the highlighted fields.",
+        fieldErrors: { targetDate: "Choose a date after today." },
+      },
+    });
+
+    const errResult = await saveTargetGoalAction({
+      targetTier: "product_startups",
+      targetDate: "2020-01-01",
+    });
+    expect(errResult.ok).toBe(false);
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  test("saveTargetGoalAction ignores missing static store error but catches unexpected errors", async () => {
+    const savedGoal = {
+      id: "goal-1",
+      student_id: "u1",
+      role_track: "swe_tech",
+      target_tier: "product_startups",
+      target_companies: "",
+      target_date: "2027-03-01",
+      status: "active",
+      created_at: "2026-12-16T00:00:00Z",
+      updated_at: "2026-12-16T00:00:00Z",
+    };
+
+    mockSaveTargetGoal.mockResolvedValueOnce({ ok: true, data: savedGoal });
+    mockRevalidatePath.mockImplementationOnce(() => {
+      throw new Error("Invariant: static generation store missing");
+    });
+
+    const okDespiteMissingStore = await saveTargetGoalAction({
+      targetTier: "product_startups",
+      targetDate: "2027-03-01",
+    });
+    expect(okDespiteMissingStore).toEqual({ ok: true, data: savedGoal });
+
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockSaveTargetGoal.mockRejectedValueOnce(new Error("unexpected throw"));
+
+    const thrownFallback = await saveTargetGoalAction({
+      targetTier: "product_startups",
+      targetDate: "2027-03-01",
+    });
+    expect(thrownFallback).toEqual({
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: "Something went wrong on our side. Try again.",
+      },
+    });
+
+    mockSaveTargetGoal.mockResolvedValueOnce({ ok: true, data: savedGoal });
+    mockRevalidatePath.mockImplementationOnce(() => {
+      throw new Error("unexpected revalidate failure");
+    });
+
+    const revalidateFallback = await saveTargetGoalAction({
+      targetTier: "product_startups",
+      targetDate: "2027-03-01",
+    });
+    expect(revalidateFallback).toEqual({
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: "Something went wrong on our side. Try again.",
+      },
+    });
+    errorSpy.mockRestore();
   });
 });

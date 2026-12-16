@@ -10,3 +10,6 @@
 - source_spec: `c:\Users\SHARVARY\OneDrive\Desktop\prepflow\_bmad-output\implementation-artifacts\spec-1-3-seed-canonical-topic-taxonomy-and-diagnostic-item-set.md`
   summary: Evaluate adding DB-layer `email_confirmed_at is not null` gating to `topic_modules` and `practice_items` RLS `SELECT` policies if unconfirmed `authenticated` JWTs must be blocked at PostgREST level as well as server queries.
   evidence: `supabase/migrations/20261215000001_content_taxonomy.sql:52-56,115-129` allows any `authenticated` JWT while `requireStudent()` blocks unconfirmed emails at the app layer (and answer keys remain fully revoked).
+- source_spec: `c:\Users\SHARVARY\OneDrive\Desktop\prepflow\_bmad-output\implementation-artifacts\spec-1-2-student-sets-target-goal-and-completes-baseline-diagnostic.md`
+  summary: Build focus-mode `/diagnostic` (9-MCQ baseline diagnostic & skip `SkillProfile`), `practice_attempts` scoring, initial `ReadinessScore` / `ReadinessSnapshot`, and diagnostic telemetry (`E01-REQ-04`, `05`, `06`, `09`).
+  evidence: Split from Story 1.2 under the 1600-token spec cap; approved decisions for the follow-up spec are 1-A (all 19 published canonical topics denominator), 3-A (per-category `dsa`/`core_cs`/`aptitude` 3-level self-rating on skip), and 4-A (Next-step card on `/workspace` launches 2-step `/diagnostic` focus flow).

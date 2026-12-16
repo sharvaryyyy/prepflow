@@ -14,8 +14,42 @@ export type StudentRecord = {
   id: string;
   display_name: string;
   status: StudentStatus;
+  timezone: string;
+  timezone_captured_at: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export const ROLE_TRACKS = ["swe_tech"] as const;
+export type RoleTrack = (typeof ROLE_TRACKS)[number];
+
+export const TARGET_TIERS = [
+  "faang_big_tech",
+  "product_startups",
+  "service_campus",
+] as const;
+export type TargetTier = (typeof TARGET_TIERS)[number];
+
+export type TargetGoalStatus = "active" | "expired";
+
+export type TargetGoalRecord = {
+  id: string;
+  student_id: string;
+  role_track: RoleTrack;
+  target_tier: TargetTier;
+  target_companies: string;
+  target_date: string;
+  status: TargetGoalStatus;
+  created_at: string;
+  updated_at: string;
+};
+
+export type SaveTargetGoalInput = {
+  roleTrack?: string;
+  targetTier: string;
+  targetCompanies?: string | null;
+  targetDate: string;
+  timezone?: string | null;
 };
 
 export const TELEMETRY_EVENT_NAMES = [

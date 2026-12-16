@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { RouteHeading } from "@/components/a11y/route-heading";
-import { Card, CardContent } from "@/components/ui/card";
+import { TargetGoalCard } from "@/components/onboarding/target-goal-card";
+import { getActiveTargetGoal } from "@/modules/onboarding/goal";
 import { requireStudentOrRedirect } from "@/modules/onboarding/require-student";
 import { logTelemetryEvent } from "@/modules/onboarding/telemetry";
 import { formatWorkspaceGreeting } from "@/modules/onboarding/validation";
@@ -26,19 +27,23 @@ export default async function WorkspacePage() {
     }
   }
 
+  const goalResult = await getActiveTargetGoal();
+  if (!goalResult.ok) {
+    console.error("Failed to load active target goal:", goalResult.error);
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <RouteHeading className="text-h1 text-foreground">
         {formatWorkspaceGreeting(student.display_name)}
       </RouteHeading>
 
-      <Card>
-        <CardContent>
-          <p className="text-base text-muted-foreground">
-            Your workspace is ready. Your starting point comes next.
-          </p>
-        </CardContent>
-      </Card>
+      <TargetGoalCard
+        initialGoal={goalResult.ok ? goalResult.data : null}
+        studentTimezone={student.timezone}
+        timezoneCaptured={Boolean(student.timezone_captured_at)}
+        loadError={goalResult.ok ? undefined : goalResult.error.message}
+      />
     </div>
   );
 }

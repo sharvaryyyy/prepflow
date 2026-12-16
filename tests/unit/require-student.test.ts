@@ -157,6 +157,8 @@ describe("requireStudent and requireStudentOrRedirect", () => {
         id: "u1",
         display_name: "Aarav",
         status: "onboarding",
+        timezone: "Asia/Kolkata",
+        timezone_captured_at: null,
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
       },
@@ -165,5 +167,45 @@ describe("requireStudent and requireStudentOrRedirect", () => {
 
     const authStudent = await requireStudentOrRedirect("/workspace");
     expect(authStudent.student.display_name).toBe("Aarav");
+  });
+
+  test("returns existing student row with timezone and timezone_captured_at", async () => {
+    mockGetUser.mockResolvedValueOnce({
+      data: {
+        user: {
+          id: "u1",
+          email: "aarav@college.edu",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+        },
+      },
+      error: null,
+    });
+    const existingRow = {
+      id: "u1",
+      display_name: "Aarav",
+      status: "onboarding",
+      timezone: "America/New_York",
+      timezone_captured_at: "2026-12-16T00:00:00Z",
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-12-16T00:00:00Z",
+    };
+    mockSelectMaybeSingle.mockResolvedValueOnce({
+      data: existingRow,
+      error: null,
+    });
+
+    const result = await requireStudent();
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        user: {
+          id: "u1",
+          email: "aarav@college.edu",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+        },
+        student: existingRow,
+      },
+    });
+    expect(mockEnsureSingle).not.toHaveBeenCalled();
   });
 });
