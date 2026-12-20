@@ -31,6 +31,7 @@ export default async function LoginPage({
   const reason = getSingleParam(params, "reason");
   const errorParam = getSingleParam(params, "error");
   const signedOut = getSingleParam(params, "signedOut") === "1";
+  const deleted = getSingleParam(params, "deleted") === "1";
 
   let initialError: { code: string; message: string } | undefined;
 
@@ -68,6 +69,7 @@ export default async function LoginPage({
         initialError={initialError}
         initialEmail={emailParam}
         signedOut={signedOut}
+        deleted={deleted}
       />
     </AuthLayout>
   );

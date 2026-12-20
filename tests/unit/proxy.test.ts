@@ -177,4 +177,42 @@ describe("updateSession", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toContain("no-store");
   });
+
+  test("protects /settings for unauthenticated, unconfirmed, and confirmed requests", async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: null } });
+    const unauth = await updateSession(
+      new NextRequest("http://localhost:3000/settings")
+    );
+    expect(unauth.status).toBe(307);
+    const unauthLoc = new URL(unauth.headers.get("location")!);
+    expect(unauthLoc.pathname).toBe("/login");
+    expect(unauthLoc.searchParams.get("next")).toBe("/settings");
+
+    mockGetUser.mockResolvedValueOnce({
+      data: {
+        user: {
+          id: "u1",
+          email: "aarav@college.edu",
+          email_confirmed_at: null,
+        },
+      },
+      error: null,
+    });
+    const unconf = await updateSession(
+      new NextRequest("http://localhost:3000/settings")
+    );
+    expect(unconf.status).toBe(307);
+    const unconfLoc = new URL(unconf.headers.get("location")!);
+    expect(unconfLoc.pathname).toBe("/login");
+    expect(unconfLoc.searchParams.get("error")).toBe("unconfirmed");
+    expect(unconfLoc.searchParams.get("next")).toBe("/settings");
+
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: "u1", email_confirmed_at: "2026-01-01T00:00:00Z" } },
+    });
+    const okRes = await updateSession(
+      new NextRequest("http://localhost:3000/settings")
+    );
+    expect(okRes.status).toBe(200);
+  });
 });

@@ -13,3 +13,9 @@
 - source_spec: `c:\Users\SHARVARY\OneDrive\Desktop\prepflow\_bmad-output\implementation-artifacts\spec-1-2-student-sets-target-goal-and-completes-baseline-diagnostic.md`
   summary: Build focus-mode `/diagnostic` (9-MCQ baseline diagnostic & skip `SkillProfile`), `practice_attempts` scoring, initial `ReadinessScore` / `ReadinessSnapshot`, and diagnostic telemetry (`E01-REQ-04`, `05`, `06`, `09`).
   evidence: Split from Story 1.2 under the 1600-token spec cap; approved decisions for the follow-up spec are 1-A (all 19 published canonical topics denominator), 3-A (per-category `dsa`/`core_cs`/`aptitude` 3-level self-rating on skip), and 4-A (Next-step card on `/workspace` launches 2-step `/diagnostic` focus flow).
+- source_spec: `c:\Users\SHARVARY\OneDrive\Desktop\prepflow\_bmad-output\implementation-artifacts\spec-1-4-student-deletes-their-account.md`
+  summary: Add an atomic `BEFORE DELETE ON public.students` trigger to hash any concurrent last-millisecond `audit_events` rows inside the `deleteUser` transaction.
+  evidence: `src/modules/onboarding/account-deletion.ts:88-129` anonymizes `audit_events` immediately before `admin.auth.admin.deleteUser()`; deferred so complex Postgres trigger SQL can be verified directly against live Postgres.
+- source_spec: `c:\Users\SHARVARY\OneDrive\Desktop\prepflow\_bmad-output\implementation-artifacts\spec-1-4-student-deletes-their-account.md`
+  summary: Forward the requested pathname from `src/lib/supabase/proxy.ts` to `(app)/layout.tsx` so non-proxy RSC fallbacks preserve `?next=/settings` instead of `/workspace`.
+  evidence: `src/app/(app)/layout.tsx:10` calls `requireStudentOrRedirect("/workspace")`; today `src/lib/supabase/proxy.ts` intercepts unauth `/settings` requests with `/login?next=%2Fsettings`.

@@ -1,7 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { ChevronsUpDown, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import Link from "next/link";
+import {
+  ChevronsUpDown,
+  LogOut,
+  Monitor,
+  Moon,
+  Settings,
+  Sun,
+} from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -37,7 +45,7 @@ export function AccountMenu({
   displayName: string;
   email: string;
 }) {
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
@@ -126,6 +134,20 @@ export function AccountMenu({
             </DropdownMenuRadioGroup>
 
             <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              asChild
+              onSelect={() => {
+                if (isMobile) {
+                  setOpenMobile(false);
+                }
+              }}
+            >
+              <Link href="/settings">
+                <Settings className="size-4" aria-hidden="true" />
+                <span>Settings</span>
+              </Link>
+            </DropdownMenuItem>
 
             <DropdownMenuItem
               disabled={isPending}

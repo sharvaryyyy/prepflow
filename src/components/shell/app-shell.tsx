@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { PanelLeft } from "lucide-react";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import {
@@ -47,6 +48,16 @@ function TopBar({ title }: { title: string }) {
   );
 }
 
+function getTopBarTitle(pathname: string, fallbackTitle: string): string {
+  if (pathname === "/settings" || pathname.startsWith("/settings/")) {
+    return "Settings";
+  }
+  if (pathname === "/workspace" || pathname.startsWith("/workspace/")) {
+    return "Today";
+  }
+  return fallbackTitle;
+}
+
 export function AppShell({
   displayName,
   email,
@@ -58,6 +69,8 @@ export function AppShell({
   pageTitle?: string;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const resolvedTitle = getTopBarTitle(pathname, pageTitle);
   const [open, setOpen] = React.useState(true);
 
   React.useEffect(() => {
@@ -99,7 +112,7 @@ export function AppShell({
     >
       <AppSidebar displayName={displayName} email={email} />
       <SidebarInset className="bg-background">
-        <TopBar title={pageTitle} />
+        <TopBar title={resolvedTitle} />
         <main className="mx-auto w-full max-w-content-max flex-1 px-page-x-mobile py-6 md:px-page-x">
           {children}
         </main>

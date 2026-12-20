@@ -1,4 +1,8 @@
 export {
+  deleteStudentAccount,
+  hashStudentIdForAudit,
+} from "./account-deletion";
+export {
   assertStudentOwnership,
   recordAuthzDenied,
   type AssertStudentOwnershipInput,

@@ -203,4 +203,17 @@ describe("AuthCard", () => {
       )
     ).toBeDefined();
   });
+
+  test("shows 'Account deleted.' toast, clears stored email and Email input, and strips deleted query param", async () => {
+    window.sessionStorage.setItem("prepflow:auth-email", "deleted@college.edu");
+
+    render(<AuthCard mode="login" nextPath="/workspace" deleted />);
+
+    await waitFor(() => {
+      expect(mockToast).toHaveBeenCalledWith("Account deleted.");
+      expect(mockReplace).toHaveBeenCalledWith("/login");
+    });
+    expect(window.sessionStorage.getItem("prepflow:auth-email")).toBeNull();
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("");
+  });
 });

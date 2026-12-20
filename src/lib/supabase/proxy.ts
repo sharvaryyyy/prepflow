@@ -5,6 +5,7 @@ import { getSafeNextPath } from "@/modules/onboarding/validation";
 
 const PROTECTED_PREFIXES = [
   "/workspace",
+  "/settings",
   "/diagnostic",
   "/roadmap",
   "/practice",

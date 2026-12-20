@@ -23,24 +23,31 @@ describe("ESLint restricted-imports rule for admin.ts", () => {
   test(
     "allows approved audit/scoring/deletion/seed files to import admin.ts",
     async () => {
-      const results = await eslint.lintText(
-        `import { createAdminClient } from "@/lib/supabase/admin";\nexport const x = createAdminClient;\n`,
-        { filePath: "src/modules/onboarding/audit.ts" }
-      );
+      for (const filePath of [
+        "src/modules/onboarding/audit.ts",
+        "src/modules/onboarding/account-deletion.ts",
+      ]) {
+        const results = await eslint.lintText(
+          `import { createAdminClient } from "@/lib/supabase/admin";\nexport const x = createAdminClient;\n`,
+          { filePath }
+        );
 
-      const messages = results.flatMap((r) => r.messages);
-      expect(messages.some((m) => m.ruleId === "no-restricted-imports")).toBe(
-        false
-      );
+        const messages = results.flatMap((r) => r.messages);
+        expect(
+          messages.some((m) => m.ruleId === "no-restricted-imports")
+        ).toBe(false);
+      }
     },
     30_000
   );
 
   test(
-    "fails when telemetry.ts, roadmap, or practice imports admin.ts",
+    "fails when telemetry.ts, actions.ts, settings UI, roadmap, or practice imports admin.ts",
     async () => {
       for (const filePath of [
         "src/modules/onboarding/telemetry.ts",
+        "src/modules/onboarding/actions.ts",
+        "src/components/settings/delete-account-card.tsx",
         "src/modules/roadmap/queries.ts",
         "src/modules/practice/queries.ts",
       ]) {

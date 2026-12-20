@@ -36,7 +36,18 @@ import {
 
 const AUTH_EMAIL_STORAGE_KEY = "prepflow:auth-email";
 const RESEND_COOLDOWN_SECONDS = 60;
-const emptySubscribe = () => () => {};
+const authEmailListeners = new Set<() => void>();
+
+function subscribeAuthEmail(listener: () => void) {
+  authEmailListeners.add(listener);
+  return () => {
+    authEmailListeners.delete(listener);
+  };
+}
+
+function notifyAuthEmailListeners() {
+  authEmailListeners.forEach((listener) => listener());
+}
 
 function getStoredAuthEmailSnapshot(): string {
   try {
@@ -64,6 +75,7 @@ export function AuthCard({
   initialError,
   initialEmail = "",
   signedOut = false,
+  deleted = false,
 }: {
   mode: "login" | "signup";
   nextPath: string;
@@ -71,6 +83,7 @@ export function AuthCard({
   initialError?: ServerError;
   initialEmail?: string;
   signedOut?: boolean;
+  deleted?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
@@ -81,7 +94,7 @@ export function AuthCard({
   const [emailInput, setEmailInput] = React.useState(initialEmail);
   const [hasEditedEmail, setHasEditedEmail] = React.useState(false);
   const storedEmail = React.useSyncExternalStore(
-    emptySubscribe,
+    subscribeAuthEmail,
     getStoredAuthEmailSnapshot,
     () => ""
   );
@@ -126,6 +139,7 @@ export function AuthCard({
   const emailRef = React.useRef<HTMLInputElement>(null);
   const passwordRef = React.useRef<HTMLInputElement>(null);
   const signedOutToastShownRef = React.useRef(false);
+  const deletedToastShownRef = React.useRef(false);
   const offlineToastShownRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -139,7 +153,26 @@ export function AuthCard({
   }, [initialEmail]);
 
   React.useEffect(() => {
-    if (!signedOut || signedOutToastShownRef.current) return;
+    if (!deleted || deletedToastShownRef.current) return;
+    deletedToastShownRef.current = true;
+    try {
+      window.sessionStorage.removeItem(AUTH_EMAIL_STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors.
+    }
+    notifyAuthEmailListeners();
+    setHasEditedEmail(true);
+    setEmailInput("");
+    toast("Account deleted.");
+    router.replace(
+      hasExplicitNext
+        ? `/login?next=${encodeURIComponent(nextPath)}`
+        : "/login"
+    );
+  }, [deleted, router, hasExplicitNext, nextPath]);
+
+  React.useEffect(() => {
+    if (deleted || !signedOut || signedOutToastShownRef.current) return;
     signedOutToastShownRef.current = true;
     toast("Signed out.");
     router.replace(
@@ -147,7 +180,7 @@ export function AuthCard({
         ? `/login?next=${encodeURIComponent(nextPath)}`
         : "/login"
     );
-  }, [signedOut, router, hasExplicitNext, nextPath]);
+  }, [deleted, signedOut, router, hasExplicitNext, nextPath]);
 
   React.useEffect(() => {
     if (cooldownSeconds <= 0) return;

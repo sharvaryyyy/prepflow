@@ -4,6 +4,7 @@ const {
   mockHeadersGet,
   mockRedirect,
   mockRevalidatePath,
+  mockDeleteStudentAccount,
   mockSaveTargetGoal,
   mockSignInWithPassword,
   mockSignUp,
@@ -21,6 +22,7 @@ const {
     throw error;
   });
   const revalidatePath = vi.fn();
+  const deleteStudentAccount = vi.fn();
   const saveTargetGoal = vi.fn();
   const signInWithPassword = vi.fn();
   const signUp = vi.fn();
@@ -35,6 +37,7 @@ const {
     mockHeadersGet: headersGet,
     mockRedirect: redirect,
     mockRevalidatePath: revalidatePath,
+    mockDeleteStudentAccount: deleteStudentAccount,
     mockSaveTargetGoal: saveTargetGoal,
     mockSignInWithPassword: signInWithPassword,
     mockSignUp: signUp,
@@ -61,6 +64,10 @@ vi.mock("next/navigation", () => ({
   redirect: mockRedirect,
 }));
 
+vi.mock("@/modules/onboarding/account-deletion", () => ({
+  deleteStudentAccount: mockDeleteStudentAccount,
+}));
+
 vi.mock("@/modules/onboarding/goal", () => ({
   saveTargetGoal: mockSaveTargetGoal,
 }));
@@ -85,6 +92,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import {
+  deleteAccountAction,
   getRequestOrigin,
   loginWithEmailAction,
   resendConfirmationAction,
@@ -306,5 +314,64 @@ describe("onboarding server actions", () => {
       },
     });
     errorSpy.mockRestore();
+  });
+
+  test("deleteAccountAction preserves session on failure and signs out + redirects on success", async () => {
+    mockDeleteStudentAccount.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: "Something went wrong on our side. Try again.",
+      },
+    });
+
+    const failed = await deleteAccountAction();
+    expect(failed).toEqual({
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: "Something went wrong on our side. Try again.",
+      },
+    });
+    expect(mockSignOut).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockDeleteStudentAccount.mockRejectedValueOnce(new Error("boom"));
+
+    const thrown = await deleteAccountAction();
+    expect(thrown).toEqual({
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: "Something went wrong on our side. Try again.",
+      },
+    });
+    expect(mockSignOut).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+
+    mockDeleteStudentAccount.mockResolvedValueOnce({ ok: true, data: undefined });
+    mockSignOut.mockResolvedValueOnce({ error: null });
+
+    await expect(deleteAccountAction()).rejects.toThrow(
+      "NEXT_REDIRECT:/login?deleted=1"
+    );
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(mockRedirect).toHaveBeenCalledWith("/login?deleted=1");
+
+    // Throwing local signOut still redirects cleanly after account deletion succeeds.
+    const signOutErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    mockDeleteStudentAccount.mockResolvedValueOnce({ ok: true, data: undefined });
+    mockSignOut.mockRejectedValueOnce(new Error("cookie store unavailable"));
+
+    await expect(deleteAccountAction()).rejects.toThrow(
+      "NEXT_REDIRECT:/login?deleted=1"
+    );
+    expect(mockRedirect).toHaveBeenCalledTimes(2);
+    signOutErrorSpy.mockRestore();
   });
 });

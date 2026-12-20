@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { deleteStudentAccount } from "./account-deletion";
 import {
   AUTH_MESSAGES,
   isAlreadyRegisteredAuthError,
@@ -340,4 +341,33 @@ export async function saveTargetGoalAction(
       },
     };
   }
+}
+
+export async function deleteAccountAction(): Promise<ActionResult<void>> {
+  let result: ActionResult<void>;
+  try {
+    result = await deleteStudentAccount();
+  } catch (error) {
+    console.error("deleteAccountAction failed:", error);
+    return {
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: AUTH_MESSAGES.serviceUnavailable,
+      },
+    };
+  }
+
+  if (!result.ok) {
+    return result;
+  }
+
+  try {
+    const supabase = await createClient();
+    await supabase.auth.signOut({ scope: "local" });
+  } catch (error) {
+    console.error("deleteAccountAction signOut failed:", error);
+  }
+
+  redirect("/login?deleted=1");
 }
