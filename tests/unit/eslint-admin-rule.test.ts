@@ -26,6 +26,8 @@ describe("ESLint restricted-imports rule for admin.ts", () => {
       for (const filePath of [
         "src/modules/onboarding/audit.ts",
         "src/modules/onboarding/account-deletion.ts",
+        "src/modules/practice/scoring.ts",
+        "src/modules/readiness/scoring.ts",
       ]) {
         const results = await eslint.lintText(
           `import { createAdminClient } from "@/lib/supabase/admin";\nexport const x = createAdminClient;\n`,
@@ -47,9 +49,13 @@ describe("ESLint restricted-imports rule for admin.ts", () => {
       for (const filePath of [
         "src/modules/onboarding/telemetry.ts",
         "src/modules/onboarding/actions.ts",
+        "src/modules/onboarding/skill-profile.ts",
         "src/components/settings/delete-account-card.tsx",
+        "src/components/diagnostic/diagnostic-flow.tsx",
         "src/modules/roadmap/queries.ts",
         "src/modules/practice/queries.ts",
+        "src/modules/practice/attempts.ts",
+        "src/modules/readiness/queries.ts",
       ]) {
         const results = await eslint.lintText(
           `import { createAdminClient } from "@/lib/supabase/admin";\nexport const x = createAdminClient;\n`,

@@ -5,7 +5,12 @@ const {
   mockRedirect,
   mockRevalidatePath,
   mockDeleteStudentAccount,
+  mockGetActiveTargetGoal,
   mockSaveTargetGoal,
+  mockRequireStudent,
+  mockSubmitDiagnosticWithReadiness,
+  mockSkipDiagnostic,
+  mockLogTelemetryEvent,
   mockSignInWithPassword,
   mockSignUp,
   mockResend,
@@ -23,7 +28,12 @@ const {
   });
   const revalidatePath = vi.fn();
   const deleteStudentAccount = vi.fn();
+  const getActiveTargetGoal = vi.fn();
   const saveTargetGoal = vi.fn();
+  const requireStudent = vi.fn();
+  const submitDiagnosticWithReadiness = vi.fn();
+  const skipDiagnostic = vi.fn();
+  const logTelemetryEvent = vi.fn();
   const signInWithPassword = vi.fn();
   const signUp = vi.fn();
   const resend = vi.fn();
@@ -38,7 +48,12 @@ const {
     mockRedirect: redirect,
     mockRevalidatePath: revalidatePath,
     mockDeleteStudentAccount: deleteStudentAccount,
+    mockGetActiveTargetGoal: getActiveTargetGoal,
     mockSaveTargetGoal: saveTargetGoal,
+    mockRequireStudent: requireStudent,
+    mockSubmitDiagnosticWithReadiness: submitDiagnosticWithReadiness,
+    mockSkipDiagnostic: skipDiagnostic,
+    mockLogTelemetryEvent: logTelemetryEvent,
     mockSignInWithPassword: signInWithPassword,
     mockSignUp: signUp,
     mockResend: resend,
@@ -69,7 +84,24 @@ vi.mock("@/modules/onboarding/account-deletion", () => ({
 }));
 
 vi.mock("@/modules/onboarding/goal", () => ({
+  getActiveTargetGoal: mockGetActiveTargetGoal,
   saveTargetGoal: mockSaveTargetGoal,
+}));
+
+vi.mock("@/modules/onboarding/require-student", () => ({
+  requireStudent: mockRequireStudent,
+}));
+
+vi.mock("@/modules/onboarding/skill-profile", () => ({
+  skipDiagnostic: mockSkipDiagnostic,
+}));
+
+vi.mock("@/modules/onboarding/telemetry", () => ({
+  logTelemetryEvent: mockLogTelemetryEvent,
+}));
+
+vi.mock("@/modules/practice", () => ({
+  submitDiagnosticWithReadiness: mockSubmitDiagnosticWithReadiness,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -99,6 +131,9 @@ import {
   saveTargetGoalAction,
   signOutAction,
   signupWithEmailAction,
+  skipDiagnosticAction,
+  startDiagnosticAction,
+  submitDiagnosticAction,
 } from "@/modules/onboarding/actions";
 
 describe("getRequestOrigin", () => {
@@ -373,5 +408,221 @@ describe("onboarding server actions", () => {
     );
     expect(mockRedirect).toHaveBeenCalledTimes(2);
     signOutErrorSpy.mockRestore();
+  });
+
+  test("startDiagnosticAction requires student and active TargetGoal before emitting diagnostic_started", async () => {
+    mockRequireStudent.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "Your session ended." },
+    });
+    const unauth = await startDiagnosticAction();
+    expect(unauth.ok).toBe(false);
+    expect(mockLogTelemetryEvent).not.toHaveBeenCalled();
+
+    mockRequireStudent.mockResolvedValueOnce({
+      ok: true,
+      data: { user: { id: "u1" }, student: { id: "u1" } },
+    });
+    mockGetActiveTargetGoal.mockResolvedValueOnce({ ok: true, data: null });
+    const noGoal = await startDiagnosticAction();
+    expect(noGoal).toEqual({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Set your target role and date before starting the diagnostic.",
+      },
+    });
+    expect(mockLogTelemetryEvent).not.toHaveBeenCalled();
+
+    mockRequireStudent.mockResolvedValueOnce({
+      ok: true,
+      data: { user: { id: "u1" }, student: { id: "u1" } },
+    });
+    mockGetActiveTargetGoal.mockResolvedValueOnce({
+      ok: true,
+      data: { id: "g1", status: "active" },
+    });
+    mockLogTelemetryEvent.mockResolvedValueOnce({ ok: true, data: undefined });
+    const started = await startDiagnosticAction();
+    expect(started).toEqual({ ok: true, data: undefined });
+    expect(mockLogTelemetryEvent).toHaveBeenCalledWith("diagnostic_started");
+  });
+
+  test("submitDiagnosticAction enforces active TargetGoal, commits atomically via submitDiagnosticWithReadiness, emits telemetry, and revalidates", async () => {
+    mockRequireStudent.mockResolvedValue({
+      ok: true,
+      data: { user: { id: "u1" }, student: { id: "u1" } },
+    });
+    mockGetActiveTargetGoal.mockResolvedValueOnce({ ok: true, data: null });
+    const noGoal = await submitDiagnosticAction({
+      answers: [{ practiceItemId: "i1", selectedOptionId: "b" }],
+      idempotencyKey: "diag-key-0",
+    });
+    expect(noGoal).toEqual({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Set your target role and date before starting the diagnostic.",
+      },
+    });
+    expect(mockSubmitDiagnosticWithReadiness).not.toHaveBeenCalled();
+
+    const readinessScore = {
+      id: "rs-1",
+      student_id: "u1",
+      score: 31.58,
+      state: "current" as const,
+      scored_attempts_count: 9,
+      topic_modules_count: 19,
+      topic_breakdown: {},
+      computed_at: "2026-12-20T00:00:00Z",
+      created_at: "2026-12-20T00:00:00Z",
+      updated_at: "2026-12-20T00:00:00Z",
+    };
+    const submissionPayload = {
+      alreadyCommitted: false,
+      idempotencyKey: "diag-key-1",
+      attempts: [],
+      feedback: [],
+      totalCount: 9,
+      correctCount: 6,
+      readiness: readinessScore,
+    };
+
+    mockGetActiveTargetGoal.mockResolvedValueOnce({
+      ok: true,
+      data: { id: "g1", status: "active" },
+    });
+    mockSubmitDiagnosticWithReadiness.mockResolvedValueOnce({
+      ok: true,
+      data: submissionPayload,
+    });
+    mockLogTelemetryEvent.mockResolvedValueOnce({ ok: true, data: undefined });
+
+    const res = await submitDiagnosticAction({
+      answers: [{ practiceItemId: "i1", selectedOptionId: "b" }],
+      idempotencyKey: "diag-key-1",
+    });
+
+    expect(res).toEqual({
+      ok: true,
+      data: submissionPayload,
+    });
+    expect(mockSubmitDiagnosticWithReadiness).toHaveBeenCalledWith({
+      answers: [{ practiceItemId: "i1", selectedOptionId: "b" }],
+      idempotencyKey: "diag-key-1",
+    });
+    expect(mockLogTelemetryEvent).toHaveBeenCalledWith("diagnostic_completed", {
+      total_count: 9,
+      correct_count: 6,
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/workspace");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/diagnostic");
+  });
+
+  test("submitDiagnosticAction stops before telemetry or revalidation on submission failure", async () => {
+    mockRequireStudent.mockResolvedValueOnce({
+      ok: true,
+      data: { user: { id: "u1" }, student: { id: "u1" } },
+    });
+    mockGetActiveTargetGoal.mockResolvedValueOnce({
+      ok: true,
+      data: { id: "g1", status: "active" },
+    });
+    mockSubmitDiagnosticWithReadiness.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "VALIDATION_ERROR", message: "Answer all 9 questions." },
+    });
+    const badInput = await submitDiagnosticAction({
+      answers: [],
+      idempotencyKey: "k1",
+    });
+    expect(badInput.ok).toBe(false);
+    expect(mockLogTelemetryEvent).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  test("skipDiagnosticAction enforces active TargetGoal, handles DIAGNOSTIC_ALREADY_COMPLETED, emits diagnostic_skipped, and revalidates", async () => {
+    mockRequireStudent.mockResolvedValue({
+      ok: true,
+      data: { user: { id: "u1" }, student: { id: "u1" } },
+    });
+
+    mockGetActiveTargetGoal.mockResolvedValueOnce({ ok: true, data: null });
+    const noGoal = await skipDiagnosticAction({
+      dsa: "beginner",
+      core_cs: "intermediate",
+      aptitude: "confident",
+    });
+    expect(noGoal).toEqual({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Set your target role and date before starting the diagnostic.",
+      },
+    });
+    expect(mockSkipDiagnostic).not.toHaveBeenCalled();
+
+    mockGetActiveTargetGoal.mockResolvedValueOnce({
+      ok: true,
+      data: { id: "g1", status: "active" },
+    });
+    mockSkipDiagnostic.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        code: "DIAGNOSTIC_ALREADY_COMPLETED",
+        message: "You already completed the baseline diagnostic.",
+      },
+    });
+    const completedReject = await skipDiagnosticAction({
+      dsa: "beginner",
+      core_cs: "intermediate",
+      aptitude: "confident",
+    });
+    expect(completedReject.ok).toBe(false);
+    if (!completedReject.ok) {
+      expect(completedReject.error.code).toBe("DIAGNOSTIC_ALREADY_COMPLETED");
+    }
+    expect(mockLogTelemetryEvent).not.toHaveBeenCalled();
+
+    const skipPayload = {
+      skillProfile: [],
+      readiness: {
+        id: "rs-1",
+        student_id: "u1",
+        score: null,
+        state: "uncalibrated" as const,
+        scored_attempts_count: 0,
+        topic_modules_count: 19,
+        topic_breakdown: {},
+        computed_at: "2026-12-20T00:00:00Z",
+        created_at: "2026-12-20T00:00:00Z",
+        updated_at: "2026-12-20T00:00:00Z",
+      },
+    };
+    mockGetActiveTargetGoal.mockResolvedValueOnce({
+      ok: true,
+      data: { id: "g1", status: "active" },
+    });
+    mockSkipDiagnostic.mockResolvedValueOnce({
+      ok: true,
+      data: skipPayload,
+    });
+    mockLogTelemetryEvent.mockResolvedValueOnce({ ok: true, data: undefined });
+
+    const res = await skipDiagnosticAction({
+      dsa: "beginner",
+      core_cs: "intermediate",
+      aptitude: "confident",
+    });
+
+    expect(res).toEqual({ ok: true, data: skipPayload });
+    expect(mockLogTelemetryEvent).toHaveBeenCalledWith("diagnostic_skipped", {
+      dsa: "beginner",
+      core_cs: "intermediate",
+      aptitude: "confident",
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/workspace");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/diagnostic");
   });
 });

@@ -15,6 +15,11 @@ export {
   saveTargetGoal,
 } from "./goal";
 export { requireStudent, requireStudentOrRedirect } from "./require-student";
+export {
+  completeDiagnosticOnboarding,
+  listMySkillProfileEntries,
+  skipDiagnostic,
+} from "./skill-profile";
 export { getStudentById } from "./student-queries";
 export {
   findForbiddenTelemetryPropKey,
@@ -24,6 +29,8 @@ export {
 } from "./telemetry";
 export {
   ROLE_TRACKS,
+  SKILL_PROFILE_CATEGORIES,
+  SKILL_PROFILE_LEVELS,
   TARGET_TIERS,
   TELEMETRY_EVENT_NAMES,
   type ActionError,
@@ -32,8 +39,13 @@ export {
   type AuditResourceType,
   type RoleTrack,
   type SaveTargetGoalInput,
+  type SkillProfileCategory,
+  type SkillProfileEntryRecord,
+  type SkillProfileLevel,
+  type SkipDiagnosticInput,
   type StudentRecord,
   type StudentStatus,
+  type SubmitDiagnosticInput,
   type TargetGoalRecord,
   type TargetGoalStatus,
   type TargetTier,
@@ -56,12 +68,17 @@ export {
   MIN_PASSWORD_LENGTH,
   normalizeTimezone,
   ROLE_TRACK_LABELS,
+  SKILL_PROFILE_CATEGORY_LABELS,
+  SKILL_PROFILE_LEVEL_LABELS,
+  SKILL_PROFILE_LEVEL_OPTIONS,
   TARGET_TIER_LABELS,
   TARGET_TIER_OPTIONS,
   validateEmail,
   validateFirstName,
   validatePassword,
   validateRoleTrack,
+  validateSkillProfileLevel,
+  validateSkipDiagnosticInput,
   validateTargetCompanies,
   validateTargetDate,
   validateTargetGoalInput,

@@ -1,8 +1,13 @@
 import {
   ROLE_TRACKS,
+  SKILL_PROFILE_CATEGORIES,
+  SKILL_PROFILE_LEVELS,
   TARGET_TIERS,
   type RoleTrack,
   type SaveTargetGoalInput,
+  type SkillProfileCategory,
+  type SkillProfileLevel,
+  type SkipDiagnosticInput,
   type TargetTier,
 } from "./types";
 
@@ -366,4 +371,104 @@ export function formatWorkspaceGreeting(
 ): string {
   const trimmed = displayName?.trim();
   return trimmed ? `Welcome, ${trimmed}.` : "Welcome.";
+}
+
+export const SKILL_PROFILE_CATEGORY_LABELS: Record<
+  SkillProfileCategory,
+  { title: string; description: string }
+> = {
+  dsa: {
+    title: "Data Structures & Algorithms",
+    description: "Arrays, trees, graphs, recursion, and dynamic programming",
+  },
+  core_cs: {
+    title: "Core CS",
+    description: "Object-oriented design, DBMS, operating systems, and networks",
+  },
+  aptitude: {
+    title: "Quantitative & Logical Aptitude",
+    description: "Percentages, work-time rates, probability, and reasoning",
+  },
+};
+
+export const SKILL_PROFILE_LEVEL_OPTIONS: ReadonlyArray<{
+  value: SkillProfileLevel;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "beginner",
+    label: "Beginner",
+    description: "Still building core foundations",
+  },
+  {
+    value: "intermediate",
+    label: "Intermediate",
+    description: "Know the basics, working on speed and accuracy",
+  },
+  {
+    value: "confident",
+    label: "Confident",
+    description: "Ready for timed interview-style problems",
+  },
+];
+
+export const SKILL_PROFILE_LEVEL_LABELS: Record<SkillProfileLevel, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  confident: "Confident",
+};
+
+export function validateSkillProfileLevel(
+  level: string | null | undefined
+): string | null {
+  const trimmed = typeof level === "string" ? level.trim() : "";
+  if (!trimmed || !SKILL_PROFILE_LEVELS.includes(trimmed as SkillProfileLevel)) {
+    return "Choose your comfort level.";
+  }
+  return null;
+}
+
+export function validateSkipDiagnosticInput(
+  input: SkipDiagnosticInput | null | undefined
+):
+  | {
+      ok: true;
+      value: Record<SkillProfileCategory, SkillProfileLevel>;
+    }
+  | {
+      ok: false;
+      fieldErrors: Record<string, string>;
+    } {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return {
+      ok: false,
+      fieldErrors: {
+        dsa: "Choose your comfort level.",
+        core_cs: "Choose your comfort level.",
+        aptitude: "Choose your comfort level.",
+      },
+    };
+  }
+
+  const fieldErrors: Record<string, string> = {};
+  for (const category of SKILL_PROFILE_CATEGORIES) {
+    const err = validateSkillProfileLevel(input[category]);
+    if (err) {
+      fieldErrors[category] = err;
+    }
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
+  }
+
+  return {
+    ok: true,
+    value: {
+      dsa: input.dsa.trim() as SkillProfileLevel,
+      core_cs: input.core_cs.trim() as SkillProfileLevel,
+      aptitude: input.aptitude.trim() as SkillProfileLevel,
+    },
+  };
 }

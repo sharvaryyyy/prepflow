@@ -6,6 +6,13 @@ export type PracticeDifficulty = (typeof PRACTICE_DIFFICULTIES)[number];
 export const PRACTICE_FORMATS = ["mcq", "concept", "coding"] as const;
 export type PracticeFormat = (typeof PRACTICE_FORMATS)[number];
 
+export const PRACTICE_ATTEMPT_SOURCES = [
+  "diagnostic",
+  "practice",
+  "mock",
+] as const;
+export type PracticeAttemptSource = (typeof PRACTICE_ATTEMPT_SOURCES)[number];
+
 export type PracticeMcqOption = {
   id: string;
   text: string;
@@ -28,4 +35,58 @@ export type PracticeItem = {
   license: string;
   created_at: string;
   updated_at: string;
+};
+
+export type PracticeAttemptRecord = {
+  id: string;
+  student_id: string;
+  practice_item_id: string;
+  topic_module_id: string;
+  source: PracticeAttemptSource;
+  format: PracticeFormat;
+  difficulty: PracticeDifficulty;
+  selected_option_id: string | null;
+  is_correct: boolean | null;
+  is_scored: boolean;
+  is_self_reported: boolean;
+  timezone: string;
+  idempotency_key: string;
+  batch_idempotency_key: string | null;
+  attempted_at: string;
+  created_at: string;
+};
+
+export type DiagnosticAnswerInput = {
+  practiceItemId: string;
+  selectedOptionId: string;
+};
+
+export type DiagnosticItemFeedback = {
+  practiceItemId: string;
+  topicModuleId: string;
+  title: string;
+  difficulty: PracticeDifficulty;
+  diagnosticOrder: number | null;
+  selectedOptionId: string;
+  selectedOptionText: string;
+  correctOptionId: string;
+  correctOptionText: string;
+  isCorrect: boolean;
+  explanation: string;
+};
+
+export type DiagnosticSubmissionResult = {
+  alreadyCommitted: boolean;
+  idempotencyKey: string;
+  attempts: PracticeAttemptRecord[];
+  feedback: DiagnosticItemFeedback[];
+  totalCount: number;
+  correctCount: number;
+};
+
+export type CompletedDiagnosticSummary = {
+  attempts: PracticeAttemptRecord[];
+  feedback: DiagnosticItemFeedback[];
+  totalCount: number;
+  correctCount: number;
 };

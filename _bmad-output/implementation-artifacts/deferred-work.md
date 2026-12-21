@@ -19,3 +19,6 @@
 - source_spec: `c:\Users\SHARVARY\OneDrive\Desktop\prepflow\_bmad-output\implementation-artifacts\spec-1-4-student-deletes-their-account.md`
   summary: Forward the requested pathname from `src/lib/supabase/proxy.ts` to `(app)/layout.tsx` so non-proxy RSC fallbacks preserve `?next=/settings` instead of `/workspace`.
   evidence: `src/app/(app)/layout.tsx:10` calls `requireStudentOrRedirect("/workspace")`; today `src/lib/supabase/proxy.ts` intercepts unauth `/settings` requests with `/login?next=%2Fsettings`.
+- source_spec: `c:\Users\SHARVARY\OneDrive\Desktop\prepflow\_bmad-output\implementation-artifacts\spec-1-2-student-sets-target-goal-and-completes-baseline-diagnostic-2.md`
+  summary: Parameterize `requireStudentOrRedirect` in `src/app/(focus)/layout.tsx` (matching `(app)/layout.tsx`) once additional `(focus)` routes beyond `/diagnostic` are added.
+  evidence: `src/app/(focus)/layout.tsx:9` calls `requireStudentOrRedirect("/diagnostic")`; in Epic 1 `/diagnostic` is the only `(focus)` route and `src/app/(focus)/diagnostic/page.tsx:24` also invokes `requireStudentOrRedirect("/diagnostic")`.

@@ -83,3 +83,37 @@ export type AuditResourceType =
   | "readiness_score"
   | "readiness_snapshot"
   | "ai_chat";
+
+export const SKILL_PROFILE_CATEGORIES = ["dsa", "core_cs", "aptitude"] as const;
+export type SkillProfileCategory = (typeof SKILL_PROFILE_CATEGORIES)[number];
+
+export const SKILL_PROFILE_LEVELS = [
+  "beginner",
+  "intermediate",
+  "confident",
+] as const;
+export type SkillProfileLevel = (typeof SKILL_PROFILE_LEVELS)[number];
+
+export type SkillProfileEntryRecord = {
+  id: string;
+  student_id: string;
+  category: SkillProfileCategory;
+  level: SkillProfileLevel;
+  source: "diagnostic_skip";
+  created_at: string;
+  updated_at: string;
+};
+
+export type SkipDiagnosticInput = {
+  dsa: string;
+  core_cs: string;
+  aptitude: string;
+};
+
+export type SubmitDiagnosticInput = {
+  answers: Array<{
+    practiceItemId: string;
+    selectedOptionId: string;
+  }>;
+  idempotencyKey: string;
+};

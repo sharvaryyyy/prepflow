@@ -4,16 +4,27 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import {
+  submitDiagnosticWithReadiness,
+  type DiagnosticSubmissionResult,
+} from "@/modules/practice";
+import type { ReadinessScoreRecord } from "@/modules/readiness";
 import { deleteStudentAccount } from "./account-deletion";
 import {
   AUTH_MESSAGES,
   isAlreadyRegisteredAuthError,
   mapAuthError,
 } from "./errors";
-import { saveTargetGoal } from "./goal";
+import { getActiveTargetGoal, saveTargetGoal } from "./goal";
+import { requireStudent } from "./require-student";
+import { skipDiagnostic } from "./skill-profile";
+import { logTelemetryEvent } from "./telemetry";
 import type {
   ActionResult,
   SaveTargetGoalInput,
+  SkillProfileEntryRecord,
+  SkipDiagnosticInput,
+  SubmitDiagnosticInput,
   TargetGoalRecord,
 } from "./types";
 import {
@@ -309,26 +320,27 @@ export async function signOutAction(): Promise<void> {
   redirect("/login?signedOut=1");
 }
 
+function safeRevalidatePath(path: string): void {
+  try {
+    revalidatePath(path);
+  } catch (revalidateError) {
+    const isMissingStore =
+      revalidateError instanceof Error &&
+      revalidateError.message.includes("static generation store missing");
+    if (!isMissingStore) {
+      console.error(`revalidatePath(${path}) failed:`, revalidateError);
+      throw revalidateError;
+    }
+  }
+}
+
 export async function saveTargetGoalAction(
   input: SaveTargetGoalInput
 ): Promise<ActionResult<TargetGoalRecord>> {
   try {
     const result = await saveTargetGoal(input);
     if (result.ok) {
-      try {
-        revalidatePath("/workspace");
-      } catch (revalidateError) {
-        const isMissingStore =
-          revalidateError instanceof Error &&
-          revalidateError.message.includes("static generation store missing");
-        if (!isMissingStore) {
-          console.error(
-            "saveTargetGoalAction revalidatePath failed:",
-            revalidateError
-          );
-          throw revalidateError;
-        }
-      }
+      safeRevalidatePath("/workspace");
     }
     return result;
   } catch (error) {
@@ -338,6 +350,167 @@ export async function saveTargetGoalAction(
       error: {
         code: "SERVICE_UNAVAILABLE",
         message: AUTH_MESSAGES.serviceUnavailable,
+      },
+    };
+  }
+}
+
+const ACTIVE_GOAL_REQUIRED_MESSAGE =
+  "Set your target role and date before starting the diagnostic.";
+
+async function ensureActiveTargetGoal(): Promise<ActionResult<void>> {
+  const goalRes = await getActiveTargetGoal();
+  if (!goalRes.ok) {
+    return { ok: false, error: goalRes.error };
+  }
+  if (!goalRes.data) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: ACTIVE_GOAL_REQUIRED_MESSAGE,
+      },
+    };
+  }
+  return { ok: true, data: undefined };
+}
+
+export async function startDiagnosticAction(): Promise<ActionResult<void>> {
+  try {
+    const authResult = await requireStudent();
+    if (!authResult.ok) {
+      return { ok: false, error: authResult.error };
+    }
+    const goalCheck = await ensureActiveTargetGoal();
+    if (!goalCheck.ok) {
+      return goalCheck;
+    }
+    return await logTelemetryEvent("diagnostic_started");
+  } catch (error) {
+    console.error("startDiagnosticAction failed:", error);
+    return {
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: AUTH_MESSAGES.serviceUnavailable,
+      },
+    };
+  }
+}
+
+export async function submitDiagnosticAction(
+  input: SubmitDiagnosticInput
+): Promise<
+  ActionResult<
+    DiagnosticSubmissionResult & {
+      readiness: ReadinessScoreRecord;
+    }
+  >
+> {
+  try {
+    const authResult = await requireStudent();
+    if (!authResult.ok) {
+      return { ok: false, error: authResult.error };
+    }
+
+    const goalCheck = await ensureActiveTargetGoal();
+    if (!goalCheck.ok) {
+      return goalCheck;
+    }
+
+    const submissionRes = await submitDiagnosticWithReadiness(input);
+    if (!submissionRes.ok) {
+      return submissionRes;
+    }
+
+    try {
+      const telemetryRes = await logTelemetryEvent("diagnostic_completed", {
+        total_count: submissionRes.data.totalCount,
+        correct_count: submissionRes.data.correctCount,
+      });
+      if (!telemetryRes.ok) {
+        console.error(
+          "submitDiagnosticAction diagnostic_completed telemetry failed:",
+          telemetryRes.error
+        );
+      }
+    } catch (telemetryError) {
+      console.error(
+        "submitDiagnosticAction diagnostic_completed telemetry threw:",
+        telemetryError
+      );
+    }
+
+    safeRevalidatePath("/workspace");
+    safeRevalidatePath("/diagnostic");
+
+    return submissionRes;
+  } catch (error) {
+    console.error("submitDiagnosticAction failed:", error);
+    return {
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: "Couldn't save. Check your connection and try again.",
+      },
+    };
+  }
+}
+
+export async function skipDiagnosticAction(
+  input: SkipDiagnosticInput
+): Promise<
+  ActionResult<{
+    skillProfile: SkillProfileEntryRecord[];
+    readiness: ReadinessScoreRecord;
+  }>
+> {
+  try {
+    const authResult = await requireStudent();
+    if (!authResult.ok) {
+      return { ok: false, error: authResult.error };
+    }
+
+    const goalCheck = await ensureActiveTargetGoal();
+    if (!goalCheck.ok) {
+      return goalCheck;
+    }
+
+    const skipRes = await skipDiagnostic(input);
+    if (!skipRes.ok) {
+      return skipRes;
+    }
+
+    try {
+      const telemetryRes = await logTelemetryEvent("diagnostic_skipped", {
+        dsa: input.dsa.trim(),
+        core_cs: input.core_cs.trim(),
+        aptitude: input.aptitude.trim(),
+      });
+      if (!telemetryRes.ok) {
+        console.error(
+          "skipDiagnosticAction diagnostic_skipped telemetry failed:",
+          telemetryRes.error
+        );
+      }
+    } catch (telemetryError) {
+      console.error(
+        "skipDiagnosticAction diagnostic_skipped telemetry threw:",
+        telemetryError
+      );
+    }
+
+    safeRevalidatePath("/workspace");
+    safeRevalidatePath("/diagnostic");
+
+    return skipRes;
+  } catch (error) {
+    console.error("skipDiagnosticAction failed:", error);
+    return {
+      ok: false,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        message: "Couldn't save. Check your connection and try again.",
       },
     };
   }
