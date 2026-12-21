@@ -118,3 +118,40 @@ export type ComputePersonalizedRoadmapOrderResult = {
   generationMode: RoadmapGenerationMode;
   items: PrioritizedRoadmapItem[];
 };
+
+export type WeakTopicFlagRecord = {
+  id: string;
+  student_id: string;
+  topic_module_id: string;
+  source_mock_attempt_id: string | null;
+  flagged_at: string;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type EnqueueRecoveryInput = {
+  topicModuleId: string;
+  sourceMockAttemptId?: string | null;
+};
+
+export type EnqueueRecoveryResult = {
+  flag: WeakTopicFlagRecord;
+  roadmapItem: RoadmapItemRecord;
+  deduplicated: boolean;
+};
+
+export type RoadmapItemWithProgress = RoadmapItemWithTopic & {
+  completionPercentage: number;
+  solvedItemsCount: number;
+  totalItemsCount: number;
+  hasOpenWeakFlag: boolean;
+};
+
+export type RoadmapWithProgress = {
+  roadmap: RoadmapRecord;
+  items: RoadmapItemWithProgress[];
+  masteredCount: number;
+  totalCount: number;
+  overallCompletionPercentage: number;
+};

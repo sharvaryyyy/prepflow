@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, Map } from "lucide-react";
 import { PrepFlowMark } from "@/components/brand/prepflow-mark";
 import { AccountMenu } from "@/components/shell/account-menu";
 import {
@@ -28,6 +28,8 @@ export function AppSidebar({
   const pathname = usePathname();
   const isTodayActive =
     pathname === "/workspace" || pathname.startsWith("/workspace/");
+  const isRoadmapActive =
+    pathname === "/roadmap" || pathname.startsWith("/roadmap/");
 
   return (
     <Sidebar collapsible="icon">
@@ -64,6 +66,23 @@ export function AppSidebar({
                       aria-hidden="true"
                     />
                     <span>Today</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isRoadmapActive}
+                  tooltip="Roadmap"
+                  className={
+                    isRoadmapActive
+                      ? "h-10 bg-sidebar-accent font-medium text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      : "h-10 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }
+                >
+                  <Link href="/roadmap">
+                    <Map className="size-[18px]" aria-hidden="true" />
+                    <span>Roadmap</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

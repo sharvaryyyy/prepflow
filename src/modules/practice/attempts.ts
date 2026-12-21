@@ -182,3 +182,67 @@ export async function hasCompletedDiagnostic(): Promise<ActionResult<boolean>> {
     return serviceUnavailable();
   }
 }
+
+/**
+ * Counts published, non-archived PracticeItems grouped by `topic_module_id`.
+ * Lives in `practice/attempts.ts` without importing `@/modules/roadmap` to avoid module cycles.
+ */
+export async function listPublishedPracticeItemCountsByTopic(): Promise<
+  ActionResult<Record<string, number>>
+> {
+  const authResult = await requireStudent();
+  if (!authResult.ok) {
+    return { ok: false, error: authResult.error };
+  }
+
+  try {
+    const supabase = await createClient();
+    const counts: Record<string, number> = {};
+    let offset = 0;
+
+    while (true) {
+      const { data, error } = await supabase
+        .from("practice_items")
+        .select("id, topic_module_id, status, archived_at")
+        .eq("status", "published")
+        .is("archived_at", null)
+        .order("id", { ascending: true })
+        .range(offset, offset + PRACTICE_ATTEMPTS_PAGE_SIZE - 1);
+
+      if (error || !Array.isArray(data)) {
+        console.error("listPublishedPracticeItemCountsByTopic failed:", error);
+        return serviceUnavailable();
+      }
+
+      for (const row of data as Array<{
+        id: string;
+        topic_module_id: string;
+        status?: string;
+        archived_at?: string | null;
+      }>) {
+        if (
+          row.status === "published" &&
+          row.archived_at === null &&
+          typeof row.topic_module_id === "string" &&
+          row.topic_module_id.length > 0
+        ) {
+          counts[row.topic_module_id] = (counts[row.topic_module_id] ?? 0) + 1;
+        }
+      }
+
+      if (data.length < PRACTICE_ATTEMPTS_PAGE_SIZE) {
+        break;
+      }
+
+      offset += PRACTICE_ATTEMPTS_PAGE_SIZE;
+    }
+
+    return {
+      ok: true,
+      data: counts,
+    };
+  } catch (error) {
+    console.error("listPublishedPracticeItemCountsByTopic threw:", error);
+    return serviceUnavailable();
+  }
+}

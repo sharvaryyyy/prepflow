@@ -1,6 +1,12 @@
 export { ensureMyRoadmap, generateOrSyncMyRoadmap } from "./generator";
 export { computePersonalizedRoadmapOrder } from "./prioritizer";
 export {
+  computeItemCompletionPercentage,
+  computeOverallRoadmapMastery,
+  enrichRoadmapWithProgress,
+  type EnrichRoadmapWithProgressInput,
+} from "./progress";
+export {
   attachTopicsToRoadmapItems,
   getMyActiveRoadmap,
   getRoadmapById,
@@ -10,6 +16,12 @@ export {
   ROADMAP_ITEM_SELECT_COLUMNS,
   ROADMAP_SELECT_COLUMNS,
 } from "./queries";
+export {
+  enqueueRecovery,
+  getWeakTopicFlagById,
+  listMyOpenWeakTopicFlags,
+  WEAK_TOPIC_FLAG_SELECT_COLUMNS,
+} from "./recovery";
 export {
   CONTENT_STATUSES,
   ROADMAP_GENERATION_MODES,
@@ -21,16 +33,21 @@ export {
   type ComputePersonalizedRoadmapOrderResult,
   type ContentStatus,
   type DiagnosticAttemptSummaryInput,
+  type EnqueueRecoveryInput,
+  type EnqueueRecoveryResult,
   type ListTopicModulesOptions,
   type PrioritizedRoadmapItem,
   type RoadmapGenerationMode,
   type RoadmapItemRecord,
   type RoadmapItemStatus,
+  type RoadmapItemWithProgress,
   type RoadmapItemWithTopic,
   type RoadmapPrioritySource,
   type RoadmapRecord,
   type RoadmapWithItems,
+  type RoadmapWithProgress,
   type SkillProfileSummaryInput,
   type TopicModule,
   type TopicModuleCategory,
+  type WeakTopicFlagRecord,
 } from "./types";

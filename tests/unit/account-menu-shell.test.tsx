@@ -64,6 +64,22 @@ describe("AppShell and AccountMenu", () => {
     expect(
       screen.getByText("Settings", { selector: '[data-slot="breadcrumb-page"]' })
     ).toBeDefined();
+
+    mockUsePathname.mockReturnValue("/roadmap");
+    rerender(
+      <AppShell displayName="Aarav" email="aarav@college.edu">
+        <div>Roadmap content</div>
+      </AppShell>
+    );
+
+    expect(
+      screen.getByText("Roadmap", { selector: '[data-slot="breadcrumb-page"]' })
+    ).toBeDefined();
+    const roadmapLink = screen
+      .getAllByRole("link", { name: "Roadmap" })
+      .find((el) => el.getAttribute("href") === "/roadmap");
+    expect(roadmapLink).toBeDefined();
+    expect(roadmapLink?.getAttribute("data-active")).toBe("true");
   });
 
   test("AccountMenu exposes a Settings link pointing to /settings", async () => {

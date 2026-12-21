@@ -455,7 +455,12 @@ describe("WorkspacePage", () => {
       topic_module_id: `topic-${idx + 1}`,
       position: idx + 1,
       status: idx === 0 ? ("mastered" as const) : ("available" as const),
-      priority_source: idx < 3 ? ("diagnostic" as const) : ("default" as const),
+      priority_source:
+        idx === 0 || idx === 1
+          ? ("mock_weak" as const)
+          : idx < 3
+            ? ("diagnostic" as const)
+            : ("default" as const),
       created_at: "2026-12-17T00:00:00Z",
       updated_at: "2026-12-17T00:00:00Z",
       topic: {
@@ -512,6 +517,12 @@ describe("WorkspacePage", () => {
     expect(screen.queryByText("Topic Title 6")).toBeNull();
     expect(screen.getByText("Core CS")).toBeDefined();
     expect(screen.getByText("Aptitude")).toBeDefined();
+    // Available mock_weak Topic Title 2 shows Needs recovery badge; mastered mock_weak Topic Title 1 is skipped.
+    expect(screen.getAllByText("Needs recovery")).toHaveLength(1);
+    const fullRoadmapLink = screen.getByRole("link", {
+      name: "View full roadmap",
+    });
+    expect(fullRoadmapLink.getAttribute("href")).toBe("/roadmap");
     // Only the Start baseline diagnostic card has the single highlight background.
     expect(container.querySelectorAll(".bg-highlight-soft")).toHaveLength(1);
   });

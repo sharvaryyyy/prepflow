@@ -117,6 +117,7 @@ declare
   v_distinct_positions integer;
   v_matched_published integer;
   v_mastered_topics text[];
+  v_open_weak_topics text[];
   v_roadmap public.roadmaps;
   v_items_json jsonb;
 begin
@@ -249,6 +250,28 @@ begin
   where ri.student_id = v_uid
     and ri.status = 'mastered';
 
+  -- Preserve open weak_topic_flags (newest flagged first) at positions 1..k.
+  v_open_weak_topics := array[]::text[];
+  if to_regclass('public.weak_topic_flags') is not null then
+    execute $q$
+      select coalesce(
+        array_agg(wtf.topic_module_id order by wtf.flagged_at desc, wtf.id asc),
+        array[]::text[]
+      )
+      from public.weak_topic_flags wtf
+      where wtf.student_id = $1
+        and wtf.resolved_at is null
+        and exists (
+          select 1
+          from jsonb_array_elements($2) as elem
+          where (elem->>'topic_module_id') = wtf.topic_module_id
+        )
+    $q$
+    into v_open_weak_topics
+    using v_uid, p_items;
+    v_open_weak_topics := coalesce(v_open_weak_topics, array[]::text[]);
+  end if;
+
   insert into public.roadmaps (
     student_id,
     target_goal_id,
@@ -275,6 +298,34 @@ begin
       where (elem->>'topic_module_id') = ri.topic_module_id
     );
 
+  with open_weak as (
+    select
+      t.topic_id as topic_module_id,
+      t.ord::integer as position,
+      'available'::text as status,
+      'mock_weak'::text as priority_source
+    from unnest(v_open_weak_topics) with ordinality as t(topic_id, ord)
+  ),
+  remaining as (
+    select
+      elem->>'topic_module_id' as topic_module_id,
+      (
+        coalesce(cardinality(v_open_weak_topics), 0)
+        + row_number() over (order by (elem->>'position')::integer asc)
+      )::integer as position,
+      case
+        when (elem->>'topic_module_id') = any(v_mastered_topics) then 'mastered'
+        else 'available'
+      end as status,
+      elem->>'priority_source' as priority_source
+    from jsonb_array_elements(p_items) as elem
+    where not ((elem->>'topic_module_id') = any(v_open_weak_topics))
+  ),
+  combined as (
+    select * from open_weak
+    union all
+    select * from remaining
+  )
   insert into public.roadmap_items (
     roadmap_id,
     student_id,
@@ -286,17 +337,15 @@ begin
   select
     v_roadmap.id,
     v_uid,
-    elem->>'topic_module_id',
-    (elem->>'position')::integer,
-    case
-      when (elem->>'topic_module_id') = any(v_mastered_topics) then 'mastered'
-      else 'available'
-    end,
-    elem->>'priority_source'
-  from jsonb_array_elements(p_items) as elem
+    c.topic_module_id,
+    c.position,
+    c.status,
+    c.priority_source
+  from combined c
   on conflict (roadmap_id, topic_module_id) do update
     set position = excluded.position,
         status = case
+          when excluded.priority_source = 'mock_weak' then 'available'
           when public.roadmap_items.status = 'mastered' then 'mastered'
           else 'available'
         end,

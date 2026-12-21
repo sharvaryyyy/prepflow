@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { ListOrdered } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -98,9 +101,20 @@ export function RoadmapPreviewCard({
                     {item.topic.title}
                   </span>
                 </div>
-                <span className="shrink-0 text-xs font-medium text-muted-foreground">
-                  {TOPIC_CATEGORY_LABELS[item.topic.category]}
-                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  {item.status !== "mastered" &&
+                  item.priority_source === "mock_weak" ? (
+                    <Badge
+                      variant="outline"
+                      className="border-warning/30 bg-warning/10 text-warning"
+                    >
+                      Needs recovery
+                    </Badge>
+                  ) : null}
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {TOPIC_CATEGORY_LABELS[item.topic.category]}
+                  </span>
+                </div>
               </li>
             ))}
           </ol>
@@ -112,6 +126,12 @@ export function RoadmapPreviewCard({
           </p>
         )}
       </CardContent>
+
+      <CardFooter className="border-t border-border pt-4">
+        <Button asChild variant="outline">
+          <Link href="/roadmap">View full roadmap</Link>
+        </Button>
+      </CardFooter>
     </Card>
   );
 }

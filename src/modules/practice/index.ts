@@ -2,6 +2,7 @@ export {
   getPracticeAttemptById,
   hasCompletedDiagnostic,
   listMyPracticeAttempts,
+  listPublishedPracticeItemCountsByTopic,
   PRACTICE_ATTEMPT_SELECT_COLUMNS,
 } from "./attempts";
 export { listDiagnosticPracticeItems } from "./queries";
