@@ -9,6 +9,7 @@ import {
   type DiagnosticSubmissionResult,
 } from "@/modules/practice";
 import type { ReadinessScoreRecord } from "@/modules/readiness";
+import { generateOrSyncMyRoadmap } from "@/modules/roadmap";
 import { deleteStudentAccount } from "./account-deletion";
 import {
   AUTH_MESSAGES,
@@ -334,12 +335,24 @@ function safeRevalidatePath(path: string): void {
   }
 }
 
+async function syncRoadmapBestEffort(actionName: string): Promise<void> {
+  try {
+    const roadmapRes = await generateOrSyncMyRoadmap();
+    if (!roadmapRes.ok) {
+      console.error(`${actionName} roadmap sync failed:`, roadmapRes.error);
+    }
+  } catch (roadmapError) {
+    console.error(`${actionName} roadmap sync threw:`, roadmapError);
+  }
+}
+
 export async function saveTargetGoalAction(
   input: SaveTargetGoalInput
 ): Promise<ActionResult<TargetGoalRecord>> {
   try {
     const result = await saveTargetGoal(input);
     if (result.ok) {
+      await syncRoadmapBestEffort("saveTargetGoalAction");
       safeRevalidatePath("/workspace");
     }
     return result;
@@ -441,6 +454,8 @@ export async function submitDiagnosticAction(
       );
     }
 
+    await syncRoadmapBestEffort("submitDiagnosticAction");
+
     safeRevalidatePath("/workspace");
     safeRevalidatePath("/diagnostic");
 
@@ -499,6 +514,8 @@ export async function skipDiagnosticAction(
         telemetryError
       );
     }
+
+    await syncRoadmapBestEffort("skipDiagnosticAction");
 
     safeRevalidatePath("/workspace");
     safeRevalidatePath("/diagnostic");

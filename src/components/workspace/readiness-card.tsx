@@ -2,9 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, Gauge } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CheckCircle2, Gauge } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +13,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
 import type { SkillProfileEntryRecord } from "@/modules/onboarding/types";
 import {
   SKILL_PROFILE_CATEGORY_LABELS,
@@ -23,6 +20,7 @@ import {
 } from "@/modules/onboarding/validation";
 import type { CompletedDiagnosticSummary } from "@/modules/practice/types";
 import type { ReadinessScoreRecord } from "@/modules/readiness/types";
+import { WorkspaceLoadErrorAlert } from "./workspace-load-error-alert";
 
 export function ReadinessCard({
   readiness,
@@ -35,44 +33,8 @@ export function ReadinessCard({
   skillProfile: SkillProfileEntryRecord[];
   loadError?: string;
 }) {
-  const router = useRouter();
-  const [isRetrying, startRetryTransition] = React.useTransition();
-
   if (loadError) {
-    return (
-      <div className="flex flex-col gap-4">
-        <Alert
-          variant="destructive"
-          className="border-destructive/30 bg-destructive-surface"
-        >
-          <AlertCircle className="size-4" aria-hidden="true" />
-          <AlertDescription className="text-destructive">
-            {loadError}
-          </AlertDescription>
-        </Alert>
-        <div>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isRetrying}
-            onClick={() => {
-              startRetryTransition(() => {
-                router.refresh();
-              });
-            }}
-          >
-            {isRetrying ? (
-              <>
-                <Spinner />
-                <span>Retrying…</span>
-              </>
-            ) : (
-              "Try again"
-            )}
-          </Button>
-        </div>
-      </div>
-    );
+    return <WorkspaceLoadErrorAlert title="Readiness" message={loadError} />;
   }
 
   const isCalibrated =

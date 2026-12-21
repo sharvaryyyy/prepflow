@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ReadinessCard } from "@/components/workspace/readiness-card";
+import { RoadmapPreviewCard } from "@/components/workspace/roadmap-preview-card";
 import { getActiveTargetGoal } from "@/modules/onboarding/goal";
 import { requireStudentOrRedirect } from "@/modules/onboarding/require-student";
 import { listMySkillProfileEntries } from "@/modules/onboarding/skill-profile";
@@ -26,6 +27,7 @@ import {
   getMyReadinessScore,
   type ReadinessScoreRecord,
 } from "@/modules/readiness";
+import { ensureMyRoadmap, type RoadmapWithItems } from "@/modules/roadmap";
 
 export const metadata: Metadata = {
   title: "Today",
@@ -59,15 +61,22 @@ export default async function WorkspacePage() {
   let readiness: ReadinessScoreRecord | null = null;
   let skillProfile: SkillProfileEntryRecord[] = [];
   let readinessLoadError: string | undefined;
+  let roadmap: RoadmapWithItems | null = null;
+  let roadmapLoadError: string | undefined;
   let showDiagnosticNextStep = false;
 
   if (activeGoal) {
-    const [completedResult, readinessResult, skillProfileResult] =
-      await Promise.all([
-        getCompletedDiagnosticResults(),
-        getMyReadinessScore(),
-        listMySkillProfileEntries(),
-      ]);
+    const [
+      completedResult,
+      readinessResult,
+      skillProfileResult,
+      roadmapResult,
+    ] = await Promise.all([
+      getCompletedDiagnosticResults(),
+      getMyReadinessScore(),
+      listMySkillProfileEntries(),
+      ensureMyRoadmap({ activeGoal }),
+    ]);
 
     if (!completedResult.ok) {
       console.error(
@@ -96,6 +105,13 @@ export default async function WorkspacePage() {
         readinessLoadError ?? skillProfileResult.error.message;
     } else {
       skillProfile = skillProfileResult.data;
+    }
+
+    if (!roadmapResult.ok) {
+      console.error("Failed to load student roadmap:", roadmapResult.error);
+      roadmapLoadError = roadmapResult.error.message;
+    } else {
+      roadmap = roadmapResult.data;
     }
   }
 
@@ -144,6 +160,10 @@ export default async function WorkspacePage() {
           skillProfile={skillProfile}
           loadError={readinessLoadError}
         />
+      ) : null}
+
+      {activeGoal ? (
+        <RoadmapPreviewCard roadmap={roadmap} loadError={roadmapLoadError} />
       ) : null}
     </div>
   );

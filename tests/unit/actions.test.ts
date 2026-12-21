@@ -11,6 +11,7 @@ const {
   mockSubmitDiagnosticWithReadiness,
   mockSkipDiagnostic,
   mockLogTelemetryEvent,
+  mockGenerateOrSyncMyRoadmap,
   mockSignInWithPassword,
   mockSignUp,
   mockResend,
@@ -34,6 +35,7 @@ const {
   const submitDiagnosticWithReadiness = vi.fn();
   const skipDiagnostic = vi.fn();
   const logTelemetryEvent = vi.fn();
+  const generateOrSyncMyRoadmap = vi.fn();
   const signInWithPassword = vi.fn();
   const signUp = vi.fn();
   const resend = vi.fn();
@@ -54,6 +56,7 @@ const {
     mockSubmitDiagnosticWithReadiness: submitDiagnosticWithReadiness,
     mockSkipDiagnostic: skipDiagnostic,
     mockLogTelemetryEvent: logTelemetryEvent,
+    mockGenerateOrSyncMyRoadmap: generateOrSyncMyRoadmap,
     mockSignInWithPassword: signInWithPassword,
     mockSignUp: signUp,
     mockResend: resend,
@@ -102,6 +105,10 @@ vi.mock("@/modules/onboarding/telemetry", () => ({
 
 vi.mock("@/modules/practice", () => ({
   submitDiagnosticWithReadiness: mockSubmitDiagnosticWithReadiness,
+}));
+
+vi.mock("@/modules/roadmap", () => ({
+  generateOrSyncMyRoadmap: mockGenerateOrSyncMyRoadmap,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -167,6 +174,10 @@ describe("onboarding server actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockHeadersGet.mockReturnValue(null);
+    mockGenerateOrSyncMyRoadmap.mockResolvedValue({
+      ok: true,
+      data: { roadmap: { id: "rm-1" }, items: [] },
+    });
   });
 
   test("loginWithEmailAction validates inputs, handles unconfirmed session, and sanitizes next", async () => {
@@ -273,6 +284,7 @@ describe("onboarding server actions", () => {
     });
 
     expect(okResult).toEqual({ ok: true, data: savedGoal });
+    expect(mockGenerateOrSyncMyRoadmap).toHaveBeenCalledTimes(1);
     expect(mockRevalidatePath).toHaveBeenCalledWith("/workspace");
 
     mockRevalidatePath.mockClear();
@@ -290,7 +302,105 @@ describe("onboarding server actions", () => {
       targetDate: "2020-01-01",
     });
     expect(errResult.ok).toBe(false);
+    expect(mockGenerateOrSyncMyRoadmap).toHaveBeenCalledTimes(1);
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  test("saveTargetGoalAction, submitDiagnosticAction, and skipDiagnosticAction still succeed if best-effort roadmap sync fails or throws", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const savedGoal = {
+      id: "goal-1",
+      student_id: "u1",
+      role_track: "swe_tech",
+      target_tier: "faang_big_tech",
+      target_companies: "",
+      target_date: "2027-03-01",
+      status: "active",
+      created_at: "2026-12-16T00:00:00Z",
+      updated_at: "2026-12-16T00:00:00Z",
+    };
+
+    mockSaveTargetGoal.mockResolvedValueOnce({ ok: true, data: savedGoal });
+    mockGenerateOrSyncMyRoadmap.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "SERVICE_UNAVAILABLE", message: "db busy" },
+    });
+    const goalRes = await saveTargetGoalAction({
+      targetTier: "faang_big_tech",
+      targetDate: "2027-03-01",
+    });
+    expect(goalRes).toEqual({ ok: true, data: savedGoal });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/workspace");
+
+    mockRequireStudent.mockResolvedValue({
+      ok: true,
+      data: { user: { id: "u1" }, student: { id: "u1" } },
+    });
+    mockGetActiveTargetGoal.mockResolvedValue({
+      ok: true,
+      data: { id: "g1", status: "active" },
+    });
+    const diagPayload = {
+      alreadyCommitted: false,
+      idempotencyKey: "k-sync-fail",
+      attempts: [],
+      feedback: [],
+      totalCount: 9,
+      correctCount: 5,
+      readiness: {
+        id: "rs-1",
+        student_id: "u1",
+        score: 26.32,
+        state: "current" as const,
+        scored_attempts_count: 9,
+        topic_modules_count: 19,
+        topic_breakdown: {},
+        computed_at: "2026-12-20T00:00:00Z",
+        created_at: "2026-12-20T00:00:00Z",
+        updated_at: "2026-12-20T00:00:00Z",
+      },
+    };
+    mockSubmitDiagnosticWithReadiness.mockResolvedValueOnce({
+      ok: true,
+      data: diagPayload,
+    });
+    mockLogTelemetryEvent.mockResolvedValueOnce({ ok: true, data: undefined });
+    mockGenerateOrSyncMyRoadmap.mockRejectedValueOnce(new Error("rpc timeout"));
+    const diagRes = await submitDiagnosticAction({
+      answers: [{ practiceItemId: "i1", selectedOptionId: "b" }],
+      idempotencyKey: "k-sync-fail",
+    });
+    expect(diagRes).toEqual({ ok: true, data: diagPayload });
+
+    const skipPayload = {
+      skillProfile: [],
+      readiness: {
+        id: "rs-1",
+        student_id: "u1",
+        score: null,
+        state: "uncalibrated" as const,
+        scored_attempts_count: 0,
+        topic_modules_count: 19,
+        topic_breakdown: {},
+        computed_at: "2026-12-20T00:00:00Z",
+        created_at: "2026-12-20T00:00:00Z",
+        updated_at: "2026-12-20T00:00:00Z",
+      },
+    };
+    mockSkipDiagnostic.mockResolvedValueOnce({ ok: true, data: skipPayload });
+    mockLogTelemetryEvent.mockResolvedValueOnce({ ok: true, data: undefined });
+    mockGenerateOrSyncMyRoadmap.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "SERVICE_UNAVAILABLE", message: "rpc error" },
+    });
+    const skipRes = await skipDiagnosticAction({
+      dsa: "beginner",
+      core_cs: "intermediate",
+      aptitude: "confident",
+    });
+    expect(skipRes).toEqual({ ok: true, data: skipPayload });
+    expect(errorSpy).toHaveBeenCalledTimes(3);
+    errorSpy.mockRestore();
   });
 
   test("saveTargetGoalAction ignores missing static store error but catches unexpected errors", async () => {
@@ -512,6 +622,7 @@ describe("onboarding server actions", () => {
       answers: [{ practiceItemId: "i1", selectedOptionId: "b" }],
       idempotencyKey: "diag-key-1",
     });
+    expect(mockGenerateOrSyncMyRoadmap).toHaveBeenCalledTimes(1);
     expect(mockLogTelemetryEvent).toHaveBeenCalledWith("diagnostic_completed", {
       total_count: 9,
       correct_count: 6,
@@ -617,6 +728,7 @@ describe("onboarding server actions", () => {
     });
 
     expect(res).toEqual({ ok: true, data: skipPayload });
+    expect(mockGenerateOrSyncMyRoadmap).toHaveBeenCalledTimes(1);
     expect(mockLogTelemetryEvent).toHaveBeenCalledWith("diagnostic_skipped", {
       dsa: "beginner",
       core_cs: "intermediate",
