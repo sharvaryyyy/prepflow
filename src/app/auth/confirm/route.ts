@@ -1,7 +1,12 @@
-import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  buildRedirectWithPendingCookies,
+  createRouteSupabaseClient,
+} from "@/lib/supabase/auth-route-helpers";
+import { resolveRequestOrigin } from "@/lib/supabase/request-origin";
+import { isServiceUnavailableAuthError } from "@/modules/onboarding/errors";
 import { getSafeNextPath } from "@/modules/onboarding/validation";
 
 const VALID_EMAIL_OTP_TYPES = new Set<EmailOtpType>([
@@ -10,38 +15,24 @@ const VALID_EMAIL_OTP_TYPES = new Set<EmailOtpType>([
   "magiclink",
 ]);
 
-type PendingCookie = {
-  name: string;
-  value: string;
-  options?: Record<string, unknown>;
-};
-
-function buildRedirect(
-  url: URL,
-  pendingCookies: PendingCookie[],
-  pendingHeaders: Record<string, string>
-): NextResponse {
-  const response = NextResponse.redirect(url);
-  pendingCookies.forEach(({ name, value, options }) => {
-    response.cookies.set(name, value, options);
-  });
-  Object.entries(pendingHeaders).forEach(([key, value]) => {
-    response.headers.set(key, value);
-  });
-  return response;
-}
-
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const tokenHash = searchParams.get("token_hash");
   const rawType = searchParams.get("type");
-  const next = getSafeNextPath(searchParams.get("next"), "/workspace");
+  const rawNext = searchParams.get("next");
+  const next = getSafeNextPath(rawNext, "/workspace");
+  const publicOrigin = resolveRequestOrigin(request);
 
-  const expiredUrl = new URL("/login", request.url);
-  expiredUrl.searchParams.set("error", "link_expired");
-  if (searchParams.get("next")) {
-    expiredUrl.searchParams.set("next", next);
-  }
+  const buildLoginUrl = (errorCode: string) => {
+    const url = new URL("/login", publicOrigin);
+    url.searchParams.set("error", errorCode);
+    if (rawNext) {
+      url.searchParams.set("next", next);
+    }
+    return url;
+  };
+
+  const expiredUrl = buildLoginUrl("link_expired");
 
   if (
     !tokenHash ||
@@ -52,31 +43,13 @@ export async function GET(request: NextRequest) {
   }
 
   const cookieStore = await cookies();
-  const pendingCookies: PendingCookie[] = [];
-  const pendingHeaders: Record<string, string> = {};
+  const routeClient = createRouteSupabaseClient(cookieStore);
+  if (!routeClient) {
+    console.error("Missing Supabase environment variables in /auth/confirm");
+    return NextResponse.redirect(buildLoginUrl("service_unavailable"));
+  }
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet, headers) {
-          cookiesToSet.forEach((cookie) => {
-            pendingCookies.push(cookie);
-            try {
-              cookieStore.set(cookie.name, cookie.value, cookie.options);
-            } catch {
-              // Cookies are still written onto the redirect response below.
-            }
-          });
-          Object.assign(pendingHeaders, headers);
-        },
-      },
-    }
-  );
+  const { supabase, pendingCookies, pendingHeaders } = routeClient;
 
   try {
     const { data, error } = await supabase.auth.verifyOtp({
@@ -84,8 +57,32 @@ export async function GET(request: NextRequest) {
       token_hash: tokenHash,
     });
 
-    if (error || !data.user || !data.user.email_confirmed_at) {
-      return buildRedirect(expiredUrl, pendingCookies, pendingHeaders);
+    if (error) {
+      const targetUrl = isServiceUnavailableAuthError(error)
+        ? buildLoginUrl("service_unavailable")
+        : expiredUrl;
+      return buildRedirectWithPendingCookies(
+        targetUrl,
+        pendingCookies,
+        pendingHeaders,
+        { stripSessionCookies: true }
+      );
+    }
+
+    if (!data.user || !data.user.email_confirmed_at) {
+      if (
+        data.user &&
+        !data.user.email_confirmed_at &&
+        typeof supabase.auth.signOut === "function"
+      ) {
+        await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      }
+      return buildRedirectWithPendingCookies(
+        expiredUrl,
+        pendingCookies,
+        pendingHeaders,
+        { stripSessionCookies: true }
+      );
     }
 
     const { error: ensureError } = await supabase.rpc("ensure_student");
@@ -93,13 +90,18 @@ export async function GET(request: NextRequest) {
       console.error("ensure_student failed in /auth/confirm:", ensureError);
     }
 
-    return buildRedirect(
-      new URL(next, request.url),
+    return buildRedirectWithPendingCookies(
+      new URL(next, publicOrigin),
       pendingCookies,
       pendingHeaders
     );
   } catch (error) {
     console.error("/auth/confirm failed:", error);
-    return buildRedirect(expiredUrl, pendingCookies, pendingHeaders);
+    return buildRedirectWithPendingCookies(
+      buildLoginUrl("service_unavailable"),
+      pendingCookies,
+      pendingHeaders,
+      { stripSessionCookies: true }
+    );
   }
 }

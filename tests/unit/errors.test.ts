@@ -94,6 +94,22 @@ describe("mapAuthError", () => {
       message: "At least 6 characters.",
       fieldErrors: { password: "At least 6 characters." },
     });
+
+    const policyResult = mapAuthError(
+      {
+        code: "weak_password",
+        message: "Password must contain at least one symbol and digit.",
+        status: 422,
+      },
+      { mode: "signup" }
+    );
+    expect(policyResult).toEqual({
+      code: "WEAK_PASSWORD",
+      message: "Password must contain at least one symbol and digit.",
+      fieldErrors: {
+        password: "Password must contain at least one symbol and digit.",
+      },
+    });
   });
 
   test("detects already-registered signup errors", () => {

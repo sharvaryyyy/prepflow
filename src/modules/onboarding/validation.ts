@@ -12,6 +12,8 @@ import {
 } from "./types";
 
 export const MIN_PASSWORD_LENGTH = 6;
+export const MAX_PASSWORD_LENGTH = 128;
+export const MAX_EMAIL_LENGTH = 254;
 export const MAX_FIRST_NAME_LENGTH = 80;
 export const DEFAULT_TIMEZONE = "Asia/Kolkata";
 export const MAX_TIMEZONE_LENGTH = 100;
@@ -276,7 +278,8 @@ export function getSafeNextPath(
     if (
       decoded.startsWith("//") ||
       decoded.startsWith("/\\") ||
-      decoded.includes("\\")
+      decoded.includes("\\") ||
+      /[\u0000-\u001f\u007f]/.test(decoded)
     ) {
       return fallback;
     }
@@ -290,11 +293,13 @@ export function getSafeNextPath(
     if (!parsed.pathname.startsWith("/") || parsed.pathname.startsWith("//")) {
       return fallback;
     }
+    const normalizedPath = parsed.pathname.replace(/\/+$/, "") || "/";
     if (
-      parsed.pathname === "/login" ||
-      parsed.pathname === "/signup" ||
-      parsed.pathname === "/check-email" ||
-      parsed.pathname.startsWith("/auth/")
+      normalizedPath === "/login" ||
+      normalizedPath === "/signup" ||
+      normalizedPath === "/check-email" ||
+      normalizedPath === "/auth" ||
+      normalizedPath.startsWith("/auth/")
     ) {
       return fallback;
     }
@@ -305,6 +310,9 @@ export function getSafeNextPath(
 }
 
 export function validateFirstName(firstName: string): string | null {
+  if (typeof firstName !== "string") {
+    return "Enter your first name.";
+  }
   const trimmed = firstName.trim();
   if (!trimmed) {
     return "Enter your first name.";
@@ -316,11 +324,18 @@ export function validateFirstName(firstName: string): string | null {
 }
 
 export function validateEmail(email: string): string | null {
+  if (typeof email !== "string") {
+    return "Enter your email address.";
+  }
   const trimmed = email.trim();
   if (!trimmed) {
     return "Enter your email address.";
   }
-  if (!EMAIL_PATTERN.test(trimmed)) {
+  if (
+    trimmed.length > MAX_EMAIL_LENGTH ||
+    trimmed.includes("..") ||
+    !EMAIL_PATTERN.test(trimmed)
+  ) {
     return "Enter a valid email address.";
   }
   return null;
@@ -330,12 +345,20 @@ export function validatePassword(
   password: string,
   mode: "login" | "signup"
 ): string | null {
-  if (!password) {
+  if (typeof password !== "string" || !password) {
     return mode === "signup"
       ? "At least 6 characters."
       : "Enter your password.";
   }
-  if (mode === "signup" && password.length < MIN_PASSWORD_LENGTH) {
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return mode === "signup"
+      ? `Password must be ${MAX_PASSWORD_LENGTH} characters or fewer.`
+      : "Enter a valid password.";
+  }
+  if (
+    mode === "signup" &&
+    (password.length < MIN_PASSWORD_LENGTH || !password.trim())
+  ) {
     return "At least 6 characters.";
   }
   return null;
@@ -348,11 +371,11 @@ export function extractDisplayName(
 
   const firstName =
     typeof metadata.first_name === "string" ? metadata.first_name.trim() : "";
-  if (firstName) return firstName;
+  if (firstName) return firstName.slice(0, MAX_FIRST_NAME_LENGTH);
 
   const givenName =
     typeof metadata.given_name === "string" ? metadata.given_name.trim() : "";
-  if (givenName) return givenName;
+  if (givenName) return givenName.slice(0, MAX_FIRST_NAME_LENGTH);
 
   const fullNameRaw =
     typeof metadata.full_name === "string"
@@ -363,7 +386,7 @@ export function extractDisplayName(
   const fullName = fullNameRaw.trim();
   if (!fullName) return "";
 
-  return fullName.split(/\s+/)[0] ?? "";
+  return (fullName.split(/\s+/)[0] ?? "").slice(0, MAX_FIRST_NAME_LENGTH);
 }
 
 export function formatWorkspaceGreeting(

@@ -114,11 +114,16 @@ export function mapAuthError(
     context.mode === "signup" &&
     (code === "weak_password" || message.includes("password should be"))
   ) {
+    const rawMessage = error.message?.trim();
+    const resolvedMessage =
+      rawMessage && !message.startsWith("password should be at least 6 characters")
+        ? rawMessage
+        : AUTH_MESSAGES.weakPasswordDefault;
     return {
       code: "WEAK_PASSWORD",
-      message: AUTH_MESSAGES.weakPasswordDefault,
+      message: resolvedMessage,
       fieldErrors: {
-        password: AUTH_MESSAGES.weakPasswordDefault,
+        password: resolvedMessage,
       },
     };
   }

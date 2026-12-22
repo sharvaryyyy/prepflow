@@ -215,4 +215,69 @@ describe("updateSession", () => {
     );
     expect(okRes.status).toBe(200);
   });
+
+  test("propagates refreshed cookies and cache-control headers across redirects (buildRedirectWithCookies)", async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: null } });
+    const res = await updateSession(
+      new NextRequest("http://localhost:3000/workspace")
+    );
+    expect(res.status).toBe(307);
+    expect(res.cookies.get("sb-test-auth-token")?.value).toBe("refreshed");
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
+    expect(res.headers.get("Pragma")).toBe("no-cache");
+  });
+
+  test("preserves cookies and headers when @supabase/ssr invokes setAll more than once", async () => {
+    mockCreateServerClient.mockImplementationOnce(
+      (
+        _url: string,
+        _key: string,
+        options: {
+          cookies: {
+            setAll?: (
+              cookies: Array<{ name: string; value: string; options?: Record<string, unknown> }>,
+              headers: Record<string, string>
+            ) => void;
+          };
+        }
+      ) => ({
+        auth: {
+          getUser: vi.fn(async () => {
+            options.cookies.setAll?.(
+              [{ name: "sb-test-auth-token.0", value: "chunk-0", options: { path: "/" } }],
+              { "Cache-Control": "private, no-store" }
+            );
+            options.cookies.setAll?.(
+              [{ name: "sb-test-auth-token.1", value: "chunk-1", options: { path: "/" } }],
+              { Pragma: "no-cache" }
+            );
+            return {
+              data: { user: { id: "u1", email_confirmed_at: "2026-01-01T00:00:00Z" } },
+            };
+          }),
+        },
+      })
+    );
+
+    const res = await updateSession(
+      new NextRequest("http://localhost:3000/workspace")
+    );
+    expect(res.status).toBe(200);
+    expect(res.cookies.get("sb-test-auth-token.0")?.value).toBe("chunk-0");
+    expect(res.cookies.get("sb-test-auth-token.1")?.value).toBe("chunk-1");
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(res.headers.get("Pragma")).toBe("no-cache");
+  });
+
+  test("fails closed on protected routes when Supabase env vars are missing", async () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const res = await updateSession(
+      new NextRequest("http://localhost:3000/workspace?tab=overview")
+    );
+    expect(res.status).toBe(307);
+    const location = new URL(res.headers.get("location")!);
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("error")).toBe("service_unavailable");
+    expect(location.searchParams.get("next")).toBe("/workspace?tab=overview");
+  });
 });

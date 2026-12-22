@@ -26,3 +26,7 @@
 ## Deferred from: code review of spec-3-1-student-browses-curated-problems-by-topic-and-leetcode-style (2026-12-22)
 
 - Add Playwright E2E tests (`tests/e2e/practice.spec.ts`) covering `/practice` topic/difficulty/status filtering and `/roadmap` `"Practice this topic"` links together with Story 3.2's interactive `/practice/[id]` solver flow.
+
+## Deferred from: code review of spec-1-1-student-signs-up-and-logs-in (2026-12-22)
+
+- Fix leading tab/newline `btrim` ordering bug in `public.extract_student_display_name` (`supabase/migrations/20261214000001_students.sql:52-64`): create a forward migration applying `btrim(regexp_replace(...))` before `split_part` when live Postgres migrations are next executed.

@@ -26,7 +26,11 @@ const loadAuthenticatedStudent = cache(
     try {
       const { data, error } = await supabase.auth.getUser();
       if (error) {
-        if (isServiceUnavailableAuthError(error)) {
+        if (
+          isServiceUnavailableAuthError(error) ||
+          error.status === 429 ||
+          error.code === "over_request_rate_limit"
+        ) {
           return {
             ok: false,
             error: {

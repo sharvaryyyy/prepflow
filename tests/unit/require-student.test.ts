@@ -208,4 +208,59 @@ describe("requireStudent and requireStudentOrRedirect", () => {
     });
     expect(mockEnsureSingle).not.toHaveBeenCalled();
   });
+
+  test("maps HTTP 429 rate limits on getUser to SERVICE_UNAVAILABLE instead of UNAUTHORIZED", async () => {
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: null },
+      error: { status: 429, code: "over_request_rate_limit", message: "Too many requests" },
+    });
+
+    const result = await requireStudent();
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe("SERVICE_UNAVAILABLE");
+    }
+  });
+
+  test("returns SERVICE_UNAVAILABLE when students select fails or ensure_student fails/returns null", async () => {
+    mockGetUser.mockResolvedValue({
+      data: {
+        user: {
+          id: "u1",
+          email: "aarav@college.edu",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+        },
+      },
+      error: null,
+    });
+
+    mockSelectMaybeSingle.mockResolvedValueOnce({
+      data: null,
+      error: { message: "permission denied" },
+    });
+    const selectFailed = await requireStudent();
+    expect(selectFailed.ok).toBe(false);
+    if (!selectFailed.ok) {
+      expect(selectFailed.error.code).toBe("SERVICE_UNAVAILABLE");
+    }
+
+    mockSelectMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    mockEnsureSingle.mockResolvedValueOnce({
+      data: null,
+      error: { message: "rpc failed" },
+    });
+    const ensureFailed = await requireStudent();
+    expect(ensureFailed.ok).toBe(false);
+    if (!ensureFailed.ok) {
+      expect(ensureFailed.error.code).toBe("SERVICE_UNAVAILABLE");
+    }
+
+    mockSelectMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    mockEnsureSingle.mockResolvedValueOnce({ data: null, error: null });
+    const ensureNull = await requireStudent();
+    expect(ensureNull.ok).toBe(false);
+    if (!ensureNull.ok) {
+      expect(ensureNull.error.code).toBe("SERVICE_UNAVAILABLE");
+    }
+  });
 });

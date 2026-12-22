@@ -168,6 +168,17 @@ describe("getRequestOrigin", () => {
 
     await expect(getRequestOrigin()).resolves.toBeUndefined();
   });
+
+  test("falls back to host when x-forwarded-host is empty and ignores spoofed cross-origin Origin", async () => {
+    mockHeadersGet.mockImplementation((name: string) => {
+      if (name === "origin") return "https://evil.example";
+      if (name === "x-forwarded-host") return "";
+      if (name === "host") return "app.prepflow.in";
+      return null;
+    });
+
+    await expect(getRequestOrigin()).resolves.toBe("https://app.prepflow.in");
+  });
 });
 
 describe("onboarding server actions", () => {
@@ -259,6 +270,184 @@ describe("onboarding server actions", () => {
   test("signOutAction signs out and redirects to /login?signedOut=1", async () => {
     await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT:/login?signedOut=1");
     expect(mockSignOut).toHaveBeenCalled();
+  });
+
+  test("signOutAction falls back to local signOut and service_unavailable redirect when signOut returns error", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockSignOut
+      .mockResolvedValueOnce({ error: { message: "auth unavailable" } })
+      .mockResolvedValueOnce({ error: null });
+
+    await expect(signOutAction()).rejects.toThrow(
+      "NEXT_REDIRECT:/login?error=service_unavailable"
+    );
+    expect(mockSignOut).toHaveBeenNthCalledWith(1);
+    expect(mockSignOut).toHaveBeenNthCalledWith(2, { scope: "local" });
+    errorSpy.mockRestore();
+  });
+
+  test("loginWithEmailAction self-heals missing student via ensure_student and handles DB/null-user errors", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockSignInWithPassword.mockResolvedValueOnce({
+      data: { user: { id: "u1", email_confirmed_at: "2026-01-01T00:00:00Z" } },
+      error: null,
+    });
+    mockSelectMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    mockRpc.mockResolvedValueOnce({ data: null, error: null });
+
+    const healed = await loginWithEmailAction({
+      email: "aarav@college.edu",
+      password: "password123",
+    });
+    expect(healed).toEqual({ ok: true, data: { redirectTo: "/workspace" } });
+    expect(mockRpc).toHaveBeenCalledWith("ensure_student");
+
+    mockSignInWithPassword.mockResolvedValueOnce({
+      data: { user: null },
+      error: null,
+    });
+    const nullUser = await loginWithEmailAction({
+      email: "aarav@college.edu",
+      password: "password123",
+    });
+    expect(nullUser.ok).toBe(false);
+    if (!nullUser.ok) {
+      expect(nullUser.error.code).toBe("SERVICE_UNAVAILABLE");
+    }
+
+    mockSignInWithPassword.mockResolvedValueOnce({
+      data: { user: { id: "u1", email_confirmed_at: "2026-01-01T00:00:00Z" } },
+      error: null,
+    });
+    mockSelectMaybeSingle.mockResolvedValueOnce({
+      data: null,
+      error: { message: "select err" },
+    });
+    const selectFailed = await loginWithEmailAction({
+      email: "aarav@college.edu",
+      password: "password123",
+    });
+    expect(selectFailed.ok).toBe(false);
+    if (!selectFailed.ok) {
+      expect(selectFailed.error.code).toBe("SERVICE_UNAVAILABLE");
+    }
+
+    mockSignInWithPassword.mockResolvedValueOnce({
+      data: { user: { id: "u1", email_confirmed_at: "2026-01-01T00:00:00Z" } },
+      error: null,
+    });
+    mockSelectMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: "ensure err" },
+    });
+    const ensureFailed = await loginWithEmailAction({
+      email: "aarav@college.edu",
+      password: "password123",
+    });
+    expect(ensureFailed.ok).toBe(false);
+    if (!ensureFailed.ok) {
+      expect(ensureFailed.error.code).toBe("SERVICE_UNAVAILABLE");
+    }
+    errorSpy.mockRestore();
+  });
+
+  test("signupWithEmailAction and resendConfirmationAction forward trusted emailRedirectTo origin", async () => {
+    mockHeadersGet.mockImplementation((name: string) => {
+      if (name === "x-forwarded-host") return "app.prepflow.in";
+      if (name === "x-forwarded-proto") return "https";
+      return null;
+    });
+    mockSignUp.mockResolvedValueOnce({
+      data: { user: { id: "u1", identities: [{}] }, session: null },
+      error: null,
+    });
+    await signupWithEmailAction({
+      firstName: "Aarav",
+      email: "aarav@college.edu",
+      password: "password123",
+    });
+    expect(mockSignUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({
+          emailRedirectTo: "https://app.prepflow.in/auth/confirm",
+        }),
+      })
+    );
+
+    mockResend.mockResolvedValueOnce({ error: null });
+    await resendConfirmationAction({ email: "aarav@college.edu" });
+    expect(mockResend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: { emailRedirectTo: "https://app.prepflow.in/auth/confirm" },
+      })
+    );
+  });
+
+  test("signupWithEmailAction validates inputs cleanly and surfaces weak_password and RATE_LIMITED", async () => {
+    const invalid = await signupWithEmailAction({
+      firstName: "   ",
+      email: "bad-email",
+      password: "short",
+    });
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) {
+      expect(invalid.error.code).toBe("VALIDATION_ERROR");
+      expect(invalid.error.fieldErrors?.firstName).toBeDefined();
+      expect(invalid.error.fieldErrors?.email).toBeDefined();
+      expect(invalid.error.fieldErrors?.password).toBeDefined();
+    }
+
+    const malformed = await signupWithEmailAction(
+      { firstName: null, email: 123, password: null } as unknown as {
+        firstName: string;
+        email: string;
+        password: string;
+      }
+    );
+    expect(malformed.ok).toBe(false);
+    if (!malformed.ok) {
+      expect(malformed.error.code).toBe("VALIDATION_ERROR");
+    }
+
+    mockSignUp.mockResolvedValueOnce({
+      data: { user: null },
+      error: {
+        code: "weak_password",
+        message: "Password must include at least one uppercase letter.",
+        status: 422,
+      },
+    });
+    const weak = await signupWithEmailAction({
+      firstName: "Aarav",
+      email: "aarav@college.edu",
+      password: "password123",
+    });
+    expect(weak.ok).toBe(false);
+    if (!weak.ok) {
+      expect(weak.error.code).toBe("WEAK_PASSWORD");
+      expect(weak.error.fieldErrors?.password).toBe(
+        "Password must include at least one uppercase letter."
+      );
+    }
+
+    mockSignUp.mockResolvedValueOnce({
+      data: { user: null },
+      error: {
+        code: "over_email_send_rate_limit",
+        message: "Too many requests",
+        status: 429,
+      },
+    });
+    const limited = await signupWithEmailAction({
+      firstName: "Aarav",
+      email: "aarav@college.edu",
+      password: "password123",
+    });
+    expect(limited.ok).toBe(false);
+    if (!limited.ok) {
+      expect(limited.error.code).toBe("RATE_LIMITED");
+    }
   });
 
   test("saveTargetGoalAction delegates to saveTargetGoal and revalidates /workspace on success", async () => {

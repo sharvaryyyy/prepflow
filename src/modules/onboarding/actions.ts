@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { resolveOriginFromHeaders } from "@/lib/supabase/request-origin";
 import { createClient } from "@/lib/supabase/server";
 import {
   submitDiagnosticWithReadiness,
@@ -35,34 +36,9 @@ import {
   validatePassword,
 } from "./validation";
 
-function parseOriginCandidate(candidate: string): string | undefined {
-  try {
-    const parsed = new URL(candidate);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return undefined;
-    }
-    return parsed.origin;
-  } catch {
-    return undefined;
-  }
-}
-
 export async function getRequestOrigin(): Promise<string | undefined> {
   const headerStore = await headers();
-  const originHeader = headerStore.get("origin")?.trim();
-  if (originHeader && originHeader !== "null") {
-    const validOrigin = parseOriginCandidate(originHeader);
-    if (validOrigin) return validOrigin;
-  }
-
-  const rawHost =
-    headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const firstHost = rawHost?.split(",")[0]?.trim();
-  if (!firstHost) return undefined;
-
-  const rawProto = headerStore.get("x-forwarded-proto");
-  const firstProto = rawProto?.split(",")[0]?.trim() || "http";
-  return parseOriginCandidate(`${firstProto}://${firstHost}`);
+  return resolveOriginFromHeaders(headerStore);
 }
 
 export async function loginWithEmailAction(input: {
@@ -70,13 +46,19 @@ export async function loginWithEmailAction(input: {
   password: string;
   next?: string;
 }): Promise<ActionResult<{ redirectTo: string }>> {
-  const email = input.email.trim();
+  const safeInput =
+    input && typeof input === "object" ? input : ({} as Record<string, unknown>);
+  const email =
+    typeof safeInput.email === "string" ? safeInput.email.trim() : "";
+  const password =
+    typeof safeInput.password === "string" ? safeInput.password : "";
+  const next = typeof safeInput.next === "string" ? safeInput.next : undefined;
   const fieldErrors: Record<string, string> = {};
 
   const emailError = validateEmail(email);
   if (emailError) fieldErrors.email = emailError;
 
-  const passwordError = validatePassword(input.password, "login");
+  const passwordError = validatePassword(password, "login");
   if (passwordError) fieldErrors.password = passwordError;
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -94,7 +76,7 @@ export async function loginWithEmailAction(input: {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
-      password: input.password,
+      password,
     });
 
     if (error) {
@@ -104,7 +86,17 @@ export async function loginWithEmailAction(input: {
       };
     }
 
-    if (!data.user || !data.user.email_confirmed_at) {
+    if (!data.user) {
+      return {
+        ok: false,
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: AUTH_MESSAGES.serviceUnavailable,
+        },
+      };
+    }
+
+    if (!data.user.email_confirmed_at) {
       await supabase.auth.signOut().catch(() => undefined);
       return {
         ok: false,
@@ -116,20 +108,44 @@ export async function loginWithEmailAction(input: {
     }
 
     // Ensure a Student row exists even if the signup trigger missed it.
-    const { data: student } = await supabase
+    const { data: student, error: selectError } = await supabase
       .from("students")
       .select("id")
       .eq("id", data.user.id)
       .maybeSingle();
 
+    if (selectError) {
+      console.error("students select failed in loginWithEmailAction:", selectError);
+      return {
+        ok: false,
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: AUTH_MESSAGES.serviceUnavailable,
+        },
+      };
+    }
+
     if (!student) {
-      await supabase.rpc("ensure_student");
+      const { error: ensureError } = await supabase.rpc("ensure_student");
+      if (ensureError) {
+        console.error(
+          "ensure_student failed in loginWithEmailAction:",
+          ensureError
+        );
+        return {
+          ok: false,
+          error: {
+            code: "SERVICE_UNAVAILABLE",
+            message: AUTH_MESSAGES.serviceUnavailable,
+          },
+        };
+      }
     }
 
     return {
       ok: true,
       data: {
-        redirectTo: getSafeNextPath(input.next, "/workspace"),
+        redirectTo: getSafeNextPath(next, "/workspace"),
       },
     };
   } catch (error) {
@@ -150,8 +166,15 @@ export async function signupWithEmailAction(input: {
   password: string;
   next?: string;
 }): Promise<ActionResult<{ email: string; redirectTo: string }>> {
-  const firstName = input.firstName.trim();
-  const email = input.email.trim();
+  const safeInput =
+    input && typeof input === "object" ? input : ({} as Record<string, unknown>);
+  const firstName =
+    typeof safeInput.firstName === "string" ? safeInput.firstName.trim() : "";
+  const email =
+    typeof safeInput.email === "string" ? safeInput.email.trim() : "";
+  const password =
+    typeof safeInput.password === "string" ? safeInput.password : "";
+  const next = typeof safeInput.next === "string" ? safeInput.next : undefined;
   const fieldErrors: Record<string, string> = {};
 
   const firstNameError = validateFirstName(firstName);
@@ -160,7 +183,7 @@ export async function signupWithEmailAction(input: {
   const emailError = validateEmail(email);
   if (emailError) fieldErrors.email = emailError;
 
-  const passwordError = validatePassword(input.password, "signup");
+  const passwordError = validatePassword(password, "signup");
   if (passwordError) fieldErrors.password = passwordError;
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -175,7 +198,7 @@ export async function signupWithEmailAction(input: {
   }
 
   const checkEmailParams = new URLSearchParams({ email });
-  const safeNext = input.next ? getSafeNextPath(input.next, "/workspace") : "";
+  const safeNext = next ? getSafeNextPath(next, "/workspace") : "";
   if (safeNext) {
     checkEmailParams.set("next", safeNext);
   }
@@ -187,7 +210,7 @@ export async function signupWithEmailAction(input: {
 
     const { data, error } = await supabase.auth.signUp({
       email,
-      password: input.password,
+      password,
       options: {
         data: {
           first_name: firstName,
@@ -229,7 +252,20 @@ export async function signupWithEmailAction(input: {
     }
 
     if (data.session && data.user?.email_confirmed_at) {
-      await supabase.rpc("ensure_student");
+      const { error: ensureError } = await supabase.rpc("ensure_student");
+      if (ensureError) {
+        console.error(
+          "ensure_student failed in signupWithEmailAction:",
+          ensureError
+        );
+        return {
+          ok: false,
+          error: {
+            code: "SERVICE_UNAVAILABLE",
+            message: AUTH_MESSAGES.serviceUnavailable,
+          },
+        };
+      }
       return {
         ok: true,
         data: {
@@ -261,7 +297,10 @@ export async function signupWithEmailAction(input: {
 export async function resendConfirmationAction(input: {
   email: string;
 }): Promise<ActionResult<{ email: string }>> {
-  const email = input.email.trim();
+  const safeInput =
+    input && typeof input === "object" ? input : ({} as Record<string, unknown>);
+  const email =
+    typeof safeInput.email === "string" ? safeInput.email.trim() : "";
   const emailError = validateEmail(email);
 
   if (emailError) {
@@ -311,14 +350,23 @@ export async function resendConfirmationAction(input: {
 }
 
 export async function signOutAction(): Promise<void> {
+  let signOutFailed = false;
   try {
     const supabase = await createClient();
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      signOutFailed = true;
+      console.error("signOutAction signOut failed:", error);
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+    }
   } catch (error) {
+    signOutFailed = true;
     console.error("signOutAction failed:", error);
   }
 
-  redirect("/login?signedOut=1");
+  redirect(
+    signOutFailed ? "/login?error=service_unavailable" : "/login?signedOut=1"
+  );
 }
 
 function safeRevalidatePath(path: string): void {

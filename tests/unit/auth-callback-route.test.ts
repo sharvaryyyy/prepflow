@@ -147,4 +147,42 @@ describe("GET /auth/callback", () => {
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
   });
+
+  test("resolves x-forwarded-host public origin, guards missing env, and strips session cookies if unconfirmed signOut errors", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockExchangeCodeForSession.mockResolvedValueOnce({
+      data: {
+        user: { id: "u1", email: "priya@college.edu", email_confirmed_at: null },
+      },
+      error: null,
+    });
+    mockSignOut.mockRejectedValueOnce(new Error("signOut failed"));
+
+    const unconfirmedRes = await GET(
+      new NextRequest(
+        "http://localhost:3000/auth/callback?code=oauth-code&next=%2Fsettings",
+        {
+          headers: {
+            "x-forwarded-host": "app.prepflow.in",
+            "x-forwarded-proto": "https",
+          },
+        }
+      )
+    );
+    expect(unconfirmedRes.status).toBe(307);
+    expect(unconfirmedRes.headers.get("location")).toBe(
+      "https://app.prepflow.in/login?error=unconfirmed&next=%2Fsettings&email=priya%40college.edu"
+    );
+    expect(unconfirmedRes.cookies.get("sb-test-auth-token")).toBeUndefined();
+
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const missingEnvRes = await GET(
+      new NextRequest("http://localhost:3000/auth/callback?code=oauth-code")
+    );
+    expect(missingEnvRes.status).toBe(307);
+    expect(missingEnvRes.headers.get("location")).toBe(
+      "http://localhost:3000/login?error=service_unavailable"
+    );
+    errorSpy.mockRestore();
+  });
 });

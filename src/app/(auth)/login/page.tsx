@@ -50,6 +50,11 @@ export default async function LoginPage({
       code: "LINK_EXPIRED",
       message: AUTH_MESSAGES.linkExpired,
     };
+  } else if (errorParam === "service_unavailable") {
+    initialError = {
+      code: "SERVICE_UNAVAILABLE",
+      message: AUTH_MESSAGES.serviceUnavailable,
+    };
   } else if (errorParam === "unconfirmed") {
     initialError = {
       code: "EMAIL_NOT_CONFIRMED",

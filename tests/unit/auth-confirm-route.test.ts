@@ -81,7 +81,7 @@ describe("GET /auth/confirm", () => {
     expect(mockVerifyOtp).not.toHaveBeenCalled();
   });
 
-  test("redirects to link_expired when email_confirmed_at is missing", async () => {
+  test("redirects to link_expired without leaking session cookies when email_confirmed_at is missing", async () => {
     mockVerifyOtp.mockResolvedValueOnce({
       data: { user: { id: "u1", email_confirmed_at: null } },
       error: null,
@@ -96,20 +96,54 @@ describe("GET /auth/confirm", () => {
     expect(res.headers.get("location")).toBe(
       "http://localhost:3000/login?error=link_expired"
     );
+    expect(res.cookies.get("sb-test-auth-token")).toBeUndefined();
   });
 
-  test("catches thrown verifyOtp errors and redirects to link_expired", async () => {
+  test("maps Auth 5xx and thrown verifyOtp errors to service_unavailable instead of link_expired", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mockVerifyOtp.mockRejectedValueOnce(new Error("upstream 502"));
+    mockVerifyOtp.mockResolvedValueOnce({
+      data: { user: null },
+      error: { status: 503, name: "AuthRetryableFetchError", message: "fetch failed" },
+    });
 
-    const res = await GET(
+    const res5xx = await GET(
       new NextRequest(
         "http://localhost:3000/auth/confirm?token_hash=abc&type=email"
       )
     );
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe(
-      "http://localhost:3000/login?error=link_expired"
+    expect(res5xx.status).toBe(307);
+    expect(res5xx.headers.get("location")).toBe(
+      "http://localhost:3000/login?error=service_unavailable"
+    );
+
+    mockVerifyOtp.mockRejectedValueOnce(new Error("upstream 502"));
+    const resThrown = await GET(
+      new NextRequest(
+        "http://localhost:3000/auth/confirm?token_hash=abc&type=email"
+      )
+    );
+    expect(resThrown.status).toBe(307);
+    expect(resThrown.headers.get("location")).toBe(
+      "http://localhost:3000/login?error=service_unavailable"
+    );
+    errorSpy.mockRestore();
+  });
+
+  test("uses x-forwarded-host/proto public origin and guards missing env vars cleanly", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+    const missingEnvRes = await GET(
+      new NextRequest("http://localhost:3000/auth/confirm?token_hash=abc&type=email", {
+        headers: {
+          "x-forwarded-host": "app.prepflow.in",
+          "x-forwarded-proto": "https",
+        },
+      })
+    );
+    expect(missingEnvRes.status).toBe(307);
+    expect(missingEnvRes.headers.get("location")).toBe(
+      "https://app.prepflow.in/login?error=service_unavailable"
     );
     errorSpy.mockRestore();
   });

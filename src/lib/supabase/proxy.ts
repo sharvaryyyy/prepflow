@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { resolveRequestOrigin } from "@/lib/supabase/request-origin";
 import { isServiceUnavailableAuthError } from "@/modules/onboarding/errors";
 import { getSafeNextPath } from "@/modules/onboarding/validation";
 
@@ -18,14 +19,16 @@ const AUTH_ROUTES = ["/login", "/signup"];
 const AUTH_SESSION_COOKIE_PATTERN = /^sb-[a-z0-9_-]+-auth-token(\.\d+)?$/i;
 
 function isProtectedPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, "") || "/";
   return PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)
   );
 }
 
 function isAuthRoute(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, "") || "/";
   return AUTH_ROUTES.some(
-    (route) => pathname === route || pathname.startsWith(`${route}/`)
+    (route) => normalized === route || normalized.startsWith(`${route}/`)
   );
 }
 
@@ -77,10 +80,17 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
+  const { pathname, search } = request.nextUrl;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
+    if (isProtectedPath(pathname)) {
+      const unavailableUrl = new URL("/login", resolveRequestOrigin(request));
+      unavailableUrl.searchParams.set("error", "service_unavailable");
+      unavailableUrl.searchParams.set("next", `${pathname}${search}`);
+      return buildRedirectWithCookies(unavailableUrl, supabaseResponse);
+    }
     return supabaseResponse;
   }
 
@@ -95,8 +105,16 @@ export async function updateSession(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) =>
           request.cookies.set(name, value)
         );
+        const previousCookies = supabaseResponse.cookies.getAll();
+        const previousHeaders = new Headers(supabaseResponse.headers);
         supabaseResponse = NextResponse.next({
           request,
+        });
+        previousCookies.forEach((cookie) => {
+          supabaseResponse.cookies.set(cookie);
+        });
+        previousHeaders.forEach((value, key) => {
+          supabaseResponse.headers.set(key, value);
         });
         cookiesToSet.forEach(({ name, value, options }) =>
           supabaseResponse.cookies.set(name, value, options)
@@ -109,6 +127,8 @@ export async function updateSession(request: NextRequest) {
   });
 
   // IMPORTANT: Refresh and verify session against the Auth server.
+  // On 5xx/network outages, pass through without deleting cookies so (app)
+  // Server Components fail closed via requireStudentOrRedirect() while keeping live sessions.
   let user = null;
   try {
     const { data, error } = await supabase.auth.getUser();
@@ -120,7 +140,6 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
-  const { pathname, search } = request.nextUrl;
   const isConfirmedUser = Boolean(user && user.email_confirmed_at);
 
   if (pathname === "/") {
@@ -168,7 +187,7 @@ export async function updateSession(request: NextRequest) {
       request.nextUrl.searchParams.get("next"),
       "/workspace"
     );
-    const targetUrl = new URL(safeNext, request.url);
+    const targetUrl = new URL(safeNext, resolveRequestOrigin(request));
     return buildRedirectWithCookies(targetUrl, supabaseResponse);
   }
 

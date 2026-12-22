@@ -84,6 +84,40 @@ No application code exists; the repo holds only planning docs and BMad. Do not t
 - Given any screen at 375, 800 and 1280px in light and dark, when it is viewed, then it follows the EXPERIENCE.md breakpoints and every control works by keyboard with visible focus.
 - Given a file outside the approved list imports `admin.ts`, when lint runs, then it fails.
 
+### Review Findings (Group A: Core Auth, DB, Proxy, Actions & Callbacks — 2026-12-22)
+
+- [x] [patch] Handle `signOut()` errors and failures cleanly in `signOutAction` (`src/modules/onboarding/actions.ts`) instead of unconditionally redirecting to `/login?signedOut=1`.
+- [x] [patch] Preserve Supabase's non-empty `weak_password` policy message in `mapAuthError` (`src/modules/onboarding/errors.ts`) for `signup` per `EXPERIENCE.md`, falling back to `AUTH_MESSAGES.weakPasswordDefault` only when empty.
+- [x] [patch] Map Auth 5xx/network failures in `/auth/confirm` (`src/app/auth/confirm/route.ts`) to `?error=service_unavailable` instead of `link_expired`.
+- [x] [patch] Fail closed on protected routes in `proxy.ts` (`src/lib/supabase/proxy.ts`) when Supabase env vars are missing or `getUser()` encounters an auth service outage.
+- [x] [patch] Preserve existing cookies and headers across multiple `setAll` invocations within a single request in `proxy.ts` (`src/lib/supabase/proxy.ts`).
+- [x] [patch] Validate/allowlist origin resolution in `getRequestOrigin()` (`src/modules/onboarding/actions.ts`) instead of trusting arbitrary `origin`/`x-forwarded-host`/`host` headers, and fix empty `x-forwarded-host` (`??` vs `||`) fallback.
+- [x] [patch] Resolve reverse-proxy public origin in `/auth/callback` and `/auth/confirm` (`src/app/auth/callback/route.ts`, `src/app/auth/confirm/route.ts`) instead of relying on bare `request.url`, and guard missing env vars inside route error handling rather than throwing uncaught 500s.
+- [x] [patch] Guard `!data.user?.email_confirmed_at` in `/auth/confirm` (`src/app/auth/confirm/route.ts`), handle `signOut` errors cleanly in `/auth/callback` (`src/app/auth/callback/route.ts`) without leaking unconfirmed cookies onto error redirects, and preserve safe `next` where appropriate.
+- [x] [patch] Reject trailing-slash auth routes (`/login/`, `/signup/`, `/check-email/`) and decoded control characters (`/[\u0000-\u001f\u007f]/`) in `getSafeNextPath` (`src/modules/onboarding/validation.ts`), and align trailing-slash path checks in `proxy.ts` (`src/lib/supabase/proxy.ts`).
+- [x] [patch] Check `students` `SELECT` and `ensure_student` RPC errors in `loginWithEmailAction` / `signupWithEmailAction` (`src/modules/onboarding/actions.ts`), and return `SERVICE_UNAVAILABLE` if `signInWithPassword` returns null `data.user` without error.
+- [x] [patch] Map HTTP 429 rate-limit errors in `requireStudent` (`src/modules/onboarding/require-student.ts`) to `SERVICE_UNAVAILABLE` instead of `UNAUTHORIZED` (`session_ended`).
+- [x] [patch] Guard non-string runtime inputs in auth validators/actions before `.trim()` (`src/modules/onboarding/validation.ts`, `src/modules/onboarding/actions.ts`), enforce max bounds on email/password and disallow whitespace-only signup passwords, and clamp `extractDisplayName` to 80 chars to match SQL.
+- [x] [patch] Assert `buildRedirectWithCookies` cookie (`sb-test-auth-token`) and header (`Cache-Control`, `Pragma`) propagation on proxy redirects in `tests/unit/proxy.test.ts`.
+- [x] [patch] Add unit test coverage for `loginWithEmailAction` missing-student `ensure_student` self-heal in `tests/unit/actions.test.ts`.
+- [x] [patch] Assert `emailRedirectTo` (`"${origin}/auth/confirm"`) passed to `mockSignUp` and `mockResend` in `tests/unit/actions.test.ts`.
+- [x] [patch] Add unit test coverage for `signupWithEmailAction` server-side `VALIDATION_ERROR` and non-duplicate `signUp` errors (`weak_password`/`RATE_LIMITED`) in `tests/unit/actions.test.ts`.
+- [x] [patch] Add unit test coverage for `requireStudent` `selectError` and `ensureError`/`!ensuredStudent` -> `SERVICE_UNAVAILABLE` paths in `tests/unit/require-student.test.ts`.
+- [x] [defer] Fix leading tab/newline `btrim` ordering bug in `public.extract_student_display_name` (`supabase/migrations/20261214000001_students.sql:52-64`) via a forward migration (`btrim(regexp_replace(...))`) -> deferred-work.md
+
+#### Rejected
+
+- [false] `confirmation.html` using `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` instead of `{{ .RedirectTo }}` — intentional per prior `Review Triage Log` to support cross-device `token_hash` verification.
+- [low] Missing `supabase/config.toml` wiring `confirmation.html` — Story 1.1 targets hosted Supabase and did not scope local Supabase CLI tooling.
+- [false] `proxy.ts` `PROTECTED_PREFIXES` omitting `/settings` — already fixed in `HEAD` at `src/lib/supabase/proxy.ts:8`.
+- [false / low] `requireStudent` not clearing unconfirmed session cookies or calling `console.error` — Server Components cannot mutate cookies (`src/lib/supabase/server.ts:21-22`), and DB failures already return structured `SERVICE_UNAVAILABLE`.
+- [false / low] Adding `CHECK (char_length(display_name) <= 80)` directly to `20261214000001_students.sql` — avoids mutating an already-applied historical migration; `extract_student_display_name` already clamps to 80 and direct writes are revoked.
+- [false / low] Non-null `!` env assertions in `client.ts`/`server.ts`, omitting `recovery`/`email_change` in `VALID_EMAIL_OTP_TYPES`, and cosmetic cookie-helper dedup — Story 1.1 has no reset-password/email-change flow and client/server helpers fail fast intentionally.
+- [false / low] `eslint.config.mjs` `ignores: ["tests/**"]` and relative `./admin` restriction pattern — test helper exemption is intentional per rule AD-8 message.
+- [false / low] `ensure_student()` missing `email_confirmed_at` guard & `(select auth.uid()) = id` — `on_auth_user_created` intentionally creates `students` rows before confirmation and `requireStudent()` enforces `email_confirmed_at`.
+- [false] Missing test files in Group A diff — Story 1.1 test files live in Group C, and verified `HEAD` unit gaps are tracked individually above.
+- [low] Stale unconfirmed session in `signupWithEmailAction` — confirmation-enabled `signUp` returns `session: null` and app routes block unconfirmed sessions.
+
 ## Implementation Notes
 
 ### Implementation Summary, 2026-12-14
