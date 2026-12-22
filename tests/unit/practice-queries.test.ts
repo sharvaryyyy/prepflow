@@ -610,6 +610,31 @@ describe("listPracticeCatalog", () => {
       });
     }
 
+    const categoryFiltered = await listPracticeCatalog({ category: "dsa" });
+    expect(categoryFiltered.ok).toBe(true);
+    if (categoryFiltered.ok) {
+      expect(categoryFiltered.data.entries.map((e) => e.item.id)).toEqual([
+        "prac-arrays-med",
+      ]);
+      expect(categoryFiltered.data.appliedFilters).toEqual({
+        category: "dsa",
+      });
+    }
+
+    const conflictingCategoryAndTopic = await listPracticeCatalog({
+      category: "core_cs",
+      topicModuleId: "dsa-arrays-hashing",
+    });
+    expect(conflictingCategoryAndTopic.ok).toBe(true);
+    if (conflictingCategoryAndTopic.ok) {
+      expect(conflictingCategoryAndTopic.data.entries.map((e) => e.item.id)).toEqual([
+        "prac-arrays-med",
+      ]);
+      expect(conflictingCategoryAndTopic.data.appliedFilters).toEqual({
+        topicModuleId: "dsa-arrays-hashing",
+      });
+    }
+
     const unknownFilters = await listPracticeCatalog({
       topicModuleId: "nonexistent-topic",
       difficulty: "impossible",
@@ -621,6 +646,72 @@ describe("listPracticeCatalog", () => {
       expect(unknownFilters.data.entries).toHaveLength(2);
       expect(unknownFilters.data.appliedFilters).toEqual({});
     }
+  });
+
+  test("treats unscored attempts with is_correct true as attempted rather than solved", async () => {
+    mockQueryState.rows = [
+      makeItemRow({
+        id: "prac-arrays-med",
+        topic_module_id: "dsa-arrays-hashing",
+        title: "Subarray Sum K",
+        is_diagnostic: false,
+        diagnostic_order: null,
+      }),
+    ];
+    mockListMyPracticeAttempts.mockResolvedValueOnce({
+      ok: true,
+      data: [
+        {
+          id: "a-unscored",
+          student_id: AUTH_STUDENT.data.student.id,
+          practice_item_id: "prac-arrays-med",
+          topic_module_id: "dsa-arrays-hashing",
+          source: "practice",
+          format: "coding",
+          difficulty: "medium",
+          selected_option_id: null,
+          is_correct: true,
+          is_scored: false,
+          is_self_reported: true,
+          timezone: "UTC",
+          idempotency_key: "k-unscored",
+          batch_idempotency_key: null,
+          attempted_at: "2026-12-20T00:00:00Z",
+          created_at: "2026-12-20T00:00:00Z",
+        },
+      ],
+    });
+
+    const res = await listPracticeCatalog();
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.data.entries[0]?.solveStatus).toBe("attempted");
+      expect(res.data.entries[0]?.attemptsCount).toBe(1);
+    }
+  });
+
+  test("propagates errors from listTopicModules and listMyPracticeAttempts without querying items", async () => {
+    mockListTopicModules.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "SERVICE_UNAVAILABLE", message: "topics failed" },
+    });
+    const modulesFailed = await listPracticeCatalog();
+    expect(modulesFailed).toEqual({
+      ok: false,
+      error: { code: "SERVICE_UNAVAILABLE", message: "topics failed" },
+    });
+    expect(mockFrom).not.toHaveBeenCalled();
+
+    mockListMyPracticeAttempts.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "SERVICE_UNAVAILABLE", message: "attempts failed" },
+    });
+    const attemptsFailed = await listPracticeCatalog();
+    expect(attemptsFailed).toEqual({
+      ok: false,
+      error: { code: "SERVICE_UNAVAILABLE", message: "attempts failed" },
+    });
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 
   test("paginates beyond 1000 rows and propagates failures cleanly", async () => {
@@ -711,5 +802,38 @@ describe("getPracticeItemById", () => {
       expect(valid.data.id).toBe("prac-arrays-med");
       expect(valid.data).not.toHaveProperty("reference_solution");
     }
+
+    mockQueryState.rows = [
+      makeItemRow({
+        id: "prac-archived-item",
+        topic_module_id: "dsa-arrays-hashing",
+        status: "archived",
+        archived_at: "2026-12-20T00:00:00Z",
+        is_diagnostic: false,
+        diagnostic_order: null,
+      }),
+    ];
+    const archivedItem = await getPracticeItemById("prac-archived-item");
+    expect(archivedItem).toEqual({
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Practice problem not found." },
+    });
+
+    mockQueryState.error = { message: "db error" };
+    const dbErr = await getPracticeItemById("prac-arrays-med");
+    expect(dbErr.ok).toBe(false);
+    if (!dbErr.ok) {
+      expect(dbErr.error.code).toBe("SERVICE_UNAVAILABLE");
+    }
+
+    mockRequireStudent.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "Session ended." },
+    });
+    const unauth = await getPracticeItemById("prac-arrays-med");
+    expect(unauth).toEqual({
+      ok: false,
+      error: { code: "UNAUTHORIZED", message: "Session ended." },
+    });
   });
 });

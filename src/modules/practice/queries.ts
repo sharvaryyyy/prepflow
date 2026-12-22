@@ -175,6 +175,10 @@ function normalizeCatalogFilters(
     typeof raw.topicModuleId === "string" ? raw.topicModuleId.trim() : "";
   if (topicModuleId.length > 0 && topicById.has(topicModuleId)) {
     applied.topicModuleId = topicModuleId;
+    const selectedTopic = topicById.get(topicModuleId);
+    if (selectedTopic && applied.category && selectedTopic.category !== applied.category) {
+      delete applied.category;
+    }
   }
 
   const difficulty =
@@ -265,7 +269,7 @@ export async function listPracticeCatalog(
         hasCorrect: false,
       };
       existing.count += 1;
-      if (attempt.is_correct === true) {
+      if (attempt.is_scored === true && attempt.is_correct === true) {
         existing.hasCorrect = true;
       }
       attemptsByItemId.set(attempt.practice_item_id, existing);

@@ -22,3 +22,7 @@
 - source_spec: `c:\Users\SHARVARY\OneDrive\Desktop\prepflow\_bmad-output\implementation-artifacts\spec-1-2-student-sets-target-goal-and-completes-baseline-diagnostic-2.md`
   summary: Parameterize `requireStudentOrRedirect` in `src/app/(focus)/layout.tsx` (matching `(app)/layout.tsx`) once additional `(focus)` routes beyond `/diagnostic` are added.
   evidence: `src/app/(focus)/layout.tsx:9` calls `requireStudentOrRedirect("/diagnostic")`; in Epic 1 `/diagnostic` is the only `(focus)` route and `src/app/(focus)/diagnostic/page.tsx:24` also invokes `requireStudentOrRedirect("/diagnostic")`.
+
+## Deferred from: code review of spec-3-1-student-browses-curated-problems-by-topic-and-leetcode-style (2026-12-22)
+
+- Add Playwright E2E tests (`tests/e2e/practice.spec.ts`) covering `/practice` topic/difficulty/status filtering and `/roadmap` `"Practice this topic"` links together with Story 3.2's interactive `/practice/[id]` solver flow.

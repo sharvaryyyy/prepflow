@@ -68,11 +68,36 @@ context:
 - Given a student visiting `/practice` with `topic`, `difficulty`, or `status` filters, only matching published non-diagnostic `PracticeItem`s render with difficulty badges and that student's `Solved`/`Attempted`/`Unsolved` status.
 - Given `CANONICAL_SEED_DATASET`, `validateCanonicalSeedDataset()` passes with provenance on all rows and >= 2 curated non-diagnostic items per published `TopicModule`.
 
+### Review Findings
+
+- [x] [Review][Patch] Exercise valid category filter in listPracticeCatalog unit and PracticePage tests [tests/unit/practice-queries.test.ts:547]
+- [x] [Review][Patch] Add dependency error-propagation and getPracticeItemById coverage in practice-queries.test.ts [tests/unit/practice-queries.test.ts:348]
+- [x] [Review][Patch] Add PracticeCatalogView topic-change, status-change, category-forwarding, and unfiltered-empty UI tests [tests/unit/practice-ui.test.tsx:171]
+- [x] [Review][Patch] Render Category filter Select in PracticeCatalogView so ?category= filters are visible and changeable [src/components/practice/practice-catalog-view.tsx:208]
+- [x] [Review][Patch] Track optimistic local filters in PracticeCatalogView so rapid sequential filter changes do not overwrite each other [src/components/practice/practice-catalog-view.tsx:168]
+- [x] [Review][Patch] Guard empty or whitespace-only loadError in PracticeCatalogView alert message [src/components/practice/practice-catalog-view.tsx:145]
+- [x] [Review][Patch] Display exact non-whole-minute durations (e.g. 1m 30s) in formatEstimatedDuration instead of rounding 90s to 2 min [src/components/practice/practice-catalog-view.tsx:72]
+- [x] [Review][Patch] Drop conflicting category filter in normalizeCatalogFilters when topicModuleId selects a different category [src/modules/practice/queries.ts:169]
+- [x] [Review][Patch] Require is_scored === true before marking items Solved in listPracticeCatalog [src/modules/practice/queries.ts:268]
+- [x] [Review][Patch] Preserve searchParams across requireStudentOrRedirect("/practice?...") in PracticePage [src/app/(app)/practice/page.tsx:36]
+- [x] [Review][Patch] Skip leading empty values when reading repeated query parameters in PracticePage [src/app/(app)/practice/page.tsx:24]
+- [x] [Review][Patch] Reject published non-diagnostic PracticeItems belonging to archived TopicModules in validateCanonicalSeedDataset [supabase/seed/canonical-content.ts:2205]
+- [x] [Review][Patch] Align prac-dsa-heaps-k-closest-points reference_solution with TypeScript code [supabase/seed/canonical-content.ts:1758]
+- [x] [Review][Patch] Add live-RLS listPracticeCatalog and getPracticeItemById coverage to content-taxonomy integration test [tests/integration/content-taxonomy.test.ts:1]
+- [x] [Review][Defer] Add Playwright E2E coverage for /practice filters and /roadmap "Practice this topic" links [tests/e2e/practice.spec.ts:1] — deferred: combine with Story 3.2 interactive /practice/[id] E2E suite after solver routes ship
+
+#### Rejected
+- [false] Invalid URL filter parameters persist in URL without `router.replace()` or warning (`blind-hunter`): Spec `I/O & Edge-Case Matrix` explicitly defines `"Unknown filter params safely ignored / all"`.
+- [false] `validateCanonicalSeedDataset` omits `reference_solution === null` on MCQ and `options === null` on coding/concept (`blind-hunter`): Postgres constraints in `20261215000001_content_taxonomy.sql` permit `options is null` or arrays on non-MCQ rows and solution/option key combinations; dataset uniformity is checked by `seed-validation.test.ts`.
+- [low] Over-fetching attempts, unpaginated catalog return, and missing partial DB index for `is_diagnostic = false` (`blind-hunter`): Curated catalog is 38 rows and reuses paginated `listMyPracticeAttempts()` per `AD-8`; unlikely to matter at 500MB free-tier scale while adding narrow query variants, UI pagination, or new migrations adds complexity.
+- [low] Unused `attemptsCount` payload field and missing pending transition UI on filter changes (`blind-hunter`): `attemptsCount` provides an intentional seam for Story 3.2, and App Router filter navigation needs no extra pending overlay.
+
 ## Implementation Notes
 - Implemented Story 3.1 (`src/components/ui/table.tsx`, 38 original curated `CC-BY-4.0` non-diagnostic `PracticeItem`s + `CANONICAL_ANSWER_KEYS` across all 19 topics in `supabase/seed/canonical-content.ts` with `validateCanonicalSeedDataset()` enforcement, `listPracticeCatalog()` & `getPracticeItemById()` in `src/modules/practice/queries.ts`, `"Practice"` nav item/TopBar in `AppSidebar`/`AppShell`, `"Practice this topic"` links in `RoadmapView`, and `/practice` SSR route + `PracticeCatalogView`).
 - Automated Step 4 subagent review passes (`blind-hunter`, `edge-case-hunter`, `verification-gap`) failed to execute due to `RESOURCE_EXHAUSTED (code 429)` quota limit; parent agent directly inspected `src/modules/practice/queries.ts`, `src/app/(app)/practice/page.tsx`, and `src/components/practice/practice-catalog-view.tsx`, fixing `handleTopicChange` clearing stale `category` filter and gating `"Clear filters"` on `hasActiveFilters`.
 - Verified after final edit: `npm run lint` (0 errors), `npm run typecheck` (0 errors), `npm run test:unit -- --maxWorkers=2` (`31` files, `204` tests passed), and `npx next build --webpack` (`ƒ /practice` built; `--webpack` used due to proxy CA restriction on Turbopack Google Fonts fetch).
 - Not run locally: `npm run seed` and integration/E2E suites require hosted Supabase credentials in `.env.local` and applied migrations.
+- Code review (`/bmad-code-review`, 4 layers) completed: applied all 14 patch fixes cleanly, deferred 1 E2E test task to `deferred-work.md`, and re-verified `npm run lint`, `npm run typecheck`, `npm run test:unit -- --maxWorkers=2` (`31` files, `207` tests passed), and `npx next build --webpack` (0 errors); `tests/integration/content-taxonomy.test.ts` updated with live `listPracticeCatalog`/`getPracticeItemById` checks (unrun locally due to empty `.env.local`).
 
 ## Spec Change Log
 

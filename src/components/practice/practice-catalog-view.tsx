@@ -43,6 +43,7 @@ import {
   TOPIC_CATEGORY_LABELS,
   TOPIC_MODULE_CATEGORIES,
   type TopicModule,
+  type TopicModuleCategory,
 } from "@/modules/roadmap/types";
 
 const DIFFICULTY_LABELS: Record<PracticeDifficulty, string> = {
@@ -73,8 +74,12 @@ function formatEstimatedDuration(seconds: number): string {
   if (seconds < 60) {
     return `${seconds} sec`;
   }
-  const minutes = Math.round(seconds / 60);
-  return `${minutes} min`;
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  if (remainingSeconds === 0) {
+    return `${minutes} min`;
+  }
+  return `${minutes}m ${remainingSeconds}s`;
 }
 
 function buildFilterUrl(
@@ -141,37 +146,82 @@ export function PracticeCatalogView({
 }) {
   const router = useRouter();
   const pathname = usePathname() || "/practice";
+  const serverFilters = catalog?.appliedFilters;
+  const [filterState, setFilterState] = React.useState<{
+    syncedFrom: PracticeCatalogFilters | undefined;
+    values: PracticeCatalogFilters;
+  }>(() => ({
+    syncedFrom: serverFilters,
+    values: serverFilters ?? {},
+  }));
+  const filtersRef = React.useRef<PracticeCatalogFilters>(serverFilters ?? {});
+
+  React.useEffect(() => {
+    filtersRef.current = serverFilters ?? {};
+  }, [serverFilters]);
+
+  const localFilters =
+    filterState.syncedFrom === serverFilters
+      ? filterState.values
+      : (serverFilters ?? {});
 
   if (loadError || !catalog) {
+    const resolvedErrorMessage =
+      loadError && loadError.trim().length > 0
+        ? loadError
+        : "Something went wrong on our side. Try again.";
     return (
       <div className="flex flex-col gap-6">
         <RouteHeading className="text-h1 text-foreground">Practice</RouteHeading>
         <WorkspaceLoadErrorAlert
           title="Practice catalog unavailable"
-          message={
-            loadError ?? "Something went wrong on our side. Try again."
-          }
+          message={resolvedErrorMessage}
         />
       </div>
     );
   }
 
-  const { entries, topics, totalPublishedCount, appliedFilters } = catalog;
-  const groupedTopics = groupTopicsByCategory(topics);
+  const { entries, topics, totalPublishedCount } = catalog;
+  const visibleTopics = localFilters.category
+    ? topics.filter((topic) => topic.category === localFilters.category)
+    : topics;
+  const groupedTopics = groupTopicsByCategory(visibleTopics);
   const hasActiveFilters = Boolean(
-    appliedFilters.category ||
-      appliedFilters.topicModuleId ||
-      appliedFilters.difficulty ||
-      appliedFilters.solveStatus
+    localFilters.category ||
+      localFilters.topicModuleId ||
+      localFilters.difficulty ||
+      localFilters.solveStatus
   );
 
   function pushFilters(nextFilters: PracticeCatalogFilters) {
+    filtersRef.current = nextFilters;
+    setFilterState({
+      syncedFrom: serverFilters,
+      values: nextFilters,
+    });
     router.push(buildFilterUrl(pathname, nextFilters));
+  }
+
+  function handleCategoryChange(value: string) {
+    const nextCategory =
+      value === "all" ? undefined : (value as TopicModuleCategory);
+    const currentTopicId = filtersRef.current.topicModuleId;
+    const currentTopic = currentTopicId
+      ? topics.find((topic) => topic.id === currentTopicId)
+      : undefined;
+    const keepTopic =
+      currentTopic && (!nextCategory || currentTopic.category === nextCategory);
+
+    pushFilters({
+      ...filtersRef.current,
+      category: nextCategory,
+      topicModuleId: keepTopic ? currentTopicId : undefined,
+    });
   }
 
   function handleTopicChange(value: string) {
     pushFilters({
-      ...appliedFilters,
+      ...filtersRef.current,
       category: undefined,
       topicModuleId: value === "all" ? undefined : value,
     });
@@ -179,7 +229,7 @@ export function PracticeCatalogView({
 
   function handleDifficultyChange(value: string) {
     pushFilters({
-      ...appliedFilters,
+      ...filtersRef.current,
       difficulty:
         value === "all" ? undefined : (value as PracticeDifficulty),
     });
@@ -187,14 +237,14 @@ export function PracticeCatalogView({
 
   function handleSolveStatusChange(value: string) {
     pushFilters({
-      ...appliedFilters,
+      ...filtersRef.current,
       solveStatus:
         value === "all" ? undefined : (value as PracticeSolveStatus),
     });
   }
 
   function handleClearFilters() {
-    router.push(pathname);
+    pushFilters({});
   }
 
   return (
@@ -208,7 +258,27 @@ export function PracticeCatalogView({
 
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3">
         <Select
-          value={appliedFilters.topicModuleId ?? "all"}
+          value={localFilters.category ?? "all"}
+          onValueChange={handleCategoryChange}
+        >
+          <SelectTrigger
+            aria-label="Filter by category"
+            className="w-full sm:w-[170px]"
+          >
+            <SelectValue placeholder="All categories" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All categories</SelectItem>
+            {TOPIC_MODULE_CATEGORIES.map((category) => (
+              <SelectItem key={category} value={category}>
+                {TOPIC_CATEGORY_LABELS[category]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={localFilters.topicModuleId ?? "all"}
           onValueChange={handleTopicChange}
         >
           <SelectTrigger
@@ -235,7 +305,7 @@ export function PracticeCatalogView({
         </Select>
 
         <Select
-          value={appliedFilters.difficulty ?? "all"}
+          value={localFilters.difficulty ?? "all"}
           onValueChange={handleDifficultyChange}
         >
           <SelectTrigger
@@ -253,7 +323,7 @@ export function PracticeCatalogView({
         </Select>
 
         <Select
-          value={appliedFilters.solveStatus ?? "all"}
+          value={localFilters.solveStatus ?? "all"}
           onValueChange={handleSolveStatusChange}
         >
           <SelectTrigger

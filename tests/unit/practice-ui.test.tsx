@@ -116,7 +116,7 @@ const SAMPLE_CATALOG: PracticeCatalogResult = {
         difficulty: "easy",
         is_diagnostic: false,
         diagnostic_order: null,
-        estimated_seconds: 180,
+        estimated_seconds: 90,
         options: null,
         status: "published",
         archived_at: null,
@@ -167,23 +167,26 @@ describe("PracticePage and PracticeCatalogView", () => {
     });
   });
 
-  test("forwards searchParams to listPracticeCatalog and renders table rows without dead /practice/[id] links", async () => {
+  test("forwards searchParams (including category and non-empty array fallbacks) to auth redirect and listPracticeCatalog", async () => {
     render(
       await PracticePage({
         searchParams: Promise.resolve({
-          topic: "dsa-arrays-hashing",
+          topic: ["", "dsa-arrays-hashing"],
           difficulty: "medium",
           status: "solved",
+          category: "dsa",
         }),
       })
     );
 
-    expect(mockRequireStudentOrRedirect).toHaveBeenCalledWith("/practice");
+    expect(mockRequireStudentOrRedirect).toHaveBeenCalledWith(
+      "/practice?topic=dsa-arrays-hashing&difficulty=medium&status=solved&category=dsa"
+    );
     expect(mockListPracticeCatalog).toHaveBeenCalledWith({
       topicModuleId: "dsa-arrays-hashing",
       difficulty: "medium",
       solveStatus: "solved",
-      category: undefined,
+      category: "dsa",
     });
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
@@ -196,37 +199,54 @@ describe("PracticePage and PracticeCatalogView", () => {
     expect(screen.getByText("Medium")).toBeDefined();
     expect(screen.getByText("Coding")).toBeDefined();
     expect(screen.getByText("10 min")).toBeDefined();
+    expect(screen.getByText("1m 30s")).toBeDefined();
     expect(screen.getByText("Solved")).toBeDefined();
     expect(screen.getByText("Attempted")).toBeDefined();
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  test("updates URL search params when filters change and clears filters cleanly", () => {
+  test("updates category, topic, difficulty, and solve-status filters cleanly and preserves rapid sequential updates", () => {
     render(
       <PracticeCatalogView
         catalog={{
           ...SAMPLE_CATALOG,
-          appliedFilters: { topicModuleId: "dsa-arrays-hashing" },
+          appliedFilters: { category: "core_cs" },
         }}
       />
     );
 
-    const difficultyTrigger = screen.getByRole("combobox", {
-      name: "Filter by difficulty",
-    });
-    fireEvent.click(difficultyTrigger);
-    fireEvent.click(screen.getByRole("option", { name: "Hard" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Filter by category" }));
+    fireEvent.click(screen.getByRole("option", { name: "DSA" }));
+    expect(mockPush).toHaveBeenLastCalledWith("/practice?category=dsa");
 
-    expect(mockPush).toHaveBeenCalledWith(
-      "/practice?topic=dsa-arrays-hashing&difficulty=hard"
+    // Rapid sequential updates merge without reading stale props
+    fireEvent.click(screen.getByRole("combobox", { name: "Filter by difficulty" }));
+    fireEvent.click(screen.getByRole("option", { name: "Hard" }));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      "/practice?category=dsa&difficulty=hard"
+    );
+
+    fireEvent.click(
+      screen.getByRole("combobox", { name: "Filter by solve status" })
+    );
+    fireEvent.click(screen.getByRole("option", { name: "Solved" }));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      "/practice?category=dsa&difficulty=hard&status=solved"
+    );
+
+    // Choosing a specific topic clears any active category filter
+    fireEvent.click(screen.getByRole("combobox", { name: "Filter by topic" }));
+    fireEvent.click(screen.getByRole("option", { name: "Arrays & Hashing" }));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      "/practice?topic=dsa-arrays-hashing&difficulty=hard&status=solved"
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(mockPush).toHaveBeenCalledWith("/practice");
+    expect(mockPush).toHaveBeenLastCalledWith("/practice");
   });
 
-  test("renders Empty state when filtered catalog has 0 matches and resets on Clear filters", () => {
-    render(
+  test("renders distinct filtered vs unfiltered Empty states", () => {
+    const { rerender } = render(
       <PracticeCatalogView
         catalog={{
           ...SAMPLE_CATALOG,
@@ -242,6 +262,29 @@ describe("PracticePage and PracticeCatalogView", () => {
     });
     fireEvent.click(clearButtons[clearButtons.length - 1]!);
     expect(mockPush).toHaveBeenCalledWith("/practice");
+
+    rerender(
+      <PracticeCatalogView
+        catalog={{
+          ...SAMPLE_CATALOG,
+          totalPublishedCount: 0,
+          entries: [],
+          appliedFilters: {},
+        }}
+      />
+    );
+
+    expect(screen.getByText("No problems available")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+  });
+
+  test("falls back cleanly when loadError is blank whitespace", () => {
+    render(<PracticeCatalogView catalog={null} loadError="   " />);
+
+    expect(screen.getByText("Practice catalog unavailable")).toBeDefined();
+    expect(
+      screen.getByText("Something went wrong on our side. Try again.")
+    ).toBeDefined();
   });
 
   test("renders WorkspaceLoadErrorAlert when loading catalog fails", async () => {

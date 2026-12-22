@@ -37,7 +37,11 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
-import { listDiagnosticPracticeItems } from "@/modules/practice";
+import {
+  getPracticeItemById,
+  listDiagnosticPracticeItems,
+  listPracticeCatalog,
+} from "@/modules/practice";
 import { listTopicModules } from "@/modules/roadmap";
 
 describe("content taxonomy, canonical seed idempotency, RLS, and answer-key isolation (AD-6, AD-8, AD-15)", () => {
@@ -364,7 +368,41 @@ describe("content taxonomy, canonical seed idempotency, RLS, and answer-key isol
       }
     }
 
-    // Unauthenticated caller via anonClient gets UNAUTHORIZED from both read services.
+    const catalogRes = await listPracticeCatalog({ category: "dsa" });
+    expect(catalogRes.ok).toBe(true);
+    if (catalogRes.ok) {
+      expect(catalogRes.data.entries.length).toBeGreaterThan(0);
+      expect(catalogRes.data.entries.every((e) => !e.item.is_diagnostic)).toBe(
+        true
+      );
+      expect(catalogRes.data.entries.every((e) => e.topic.category === "dsa")).toBe(
+        true
+      );
+      expect(
+        catalogRes.data.entries.every((e) => e.solveStatus === "unsolved")
+      ).toBe(true);
+      for (const entry of catalogRes.data.entries) {
+        expect(entry.item).not.toHaveProperty("correct_option_id");
+        expect(entry.item).not.toHaveProperty("reference_solution");
+        expect(entry.item).not.toHaveProperty("explanation");
+      }
+    }
+
+    const sampleNonDiag = CANONICAL_PRACTICE_ITEMS.find((i) => !i.is_diagnostic)!;
+    const itemById = await getPracticeItemById(sampleNonDiag.id);
+    expect(itemById.ok).toBe(true);
+    if (itemById.ok) {
+      expect(itemById.data.id).toBe(sampleNonDiag.id);
+      expect(itemById.data).not.toHaveProperty("reference_solution");
+    }
+
+    const archivedById = await getPracticeItemById(archivedItemId);
+    expect(archivedById).toEqual({
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Practice problem not found." },
+    });
+
+    // Unauthenticated caller via anonClient gets UNAUTHORIZED from practice read services.
     activeServerClient = anonClient;
     const unauthTopics = await listTopicModules();
     expect(unauthTopics.ok).toBe(false);
@@ -376,6 +414,18 @@ describe("content taxonomy, canonical seed idempotency, RLS, and answer-key isol
     expect(unauthItems.ok).toBe(false);
     if (!unauthItems.ok) {
       expect(unauthItems.error.code).toBe("UNAUTHORIZED");
+    }
+
+    const unauthCatalog = await listPracticeCatalog();
+    expect(unauthCatalog.ok).toBe(false);
+    if (!unauthCatalog.ok) {
+      expect(unauthCatalog.error.code).toBe("UNAUTHORIZED");
+    }
+
+    const unauthItemById = await getPracticeItemById(sampleNonDiag.id);
+    expect(unauthItemById.ok).toBe(false);
+    if (!unauthItemById.ok) {
+      expect(unauthItemById.error.code).toBe("UNAUTHORIZED");
     }
   });
 });

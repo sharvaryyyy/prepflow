@@ -1756,7 +1756,7 @@ export const CANONICAL_ANSWER_KEYS: readonly CanonicalAnswerKeySeed[] = [
     practice_item_id: "prac-dsa-heaps-k-closest-points",
     correct_option_id: null,
     reference_solution:
-      "Maintain a max-heap of size k keyed by squared distance `x*x + y*y`. For each point, push onto the heap and pop the farthest point whenever heap size exceeds k; remaining k entries are the answer in O(n log k).",
+      "function kClosest(points: number[][], k: number): number[][] {\n  const maxHeap: Array<[number, number[]]> = [];\n  for (const p of points) {\n    const dist = p[0] * p[0] + p[1] * p[1];\n    maxHeap.push([dist, p]);\n    maxHeap.sort((a, b) => a[0] - b[0]);\n    if (maxHeap.length > k) maxHeap.pop();\n  }\n  return maxHeap.map(([, p]) => p);\n}",
     explanation:
       "A bounded max-heap of size k avoids sorting all n points when k << n and avoids floating-point square roots by comparing squared distances.",
     source: DSA_SOURCE,
@@ -2202,11 +2202,12 @@ export function validateCanonicalSeedDataset(
           `Non-diagnostic PracticeItem "${item.id}" must have diagnostic_order set to null.`
         );
       }
-      if (
-        item.status === "published" &&
-        item.archived_at === null &&
-        parentModule.status === "published"
-      ) {
+      if (item.status === "published" && parentModule.status !== "published") {
+        throw new Error(
+          `Published PracticeItem "${item.id}" cannot belong to archived TopicModule "${parentModule.id}".`
+        );
+      }
+      if (item.status === "published" && item.archived_at === null) {
         curatedCountsByTopic.set(
           parentModule.id,
           (curatedCountsByTopic.get(parentModule.id) ?? 0) + 1

@@ -21,11 +21,32 @@ function readSingleParam(
     const trimmed = value.trim();
     return trimmed.length > 0 ? trimmed : undefined;
   }
-  if (Array.isArray(value) && typeof value[0] === "string") {
-    const trimmed = value[0].trim();
-    return trimmed.length > 0 ? trimmed : undefined;
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      if (typeof entry === "string") {
+        const trimmed = entry.trim();
+        if (trimmed.length > 0) {
+          return trimmed;
+        }
+      }
+    }
   }
   return undefined;
+}
+
+function buildPracticeNextPath(params: {
+  topic?: string;
+  difficulty?: string;
+  status?: string;
+  category?: string;
+}): string {
+  const qs = new URLSearchParams();
+  if (params.topic) qs.set("topic", params.topic);
+  if (params.difficulty) qs.set("difficulty", params.difficulty);
+  if (params.status) qs.set("status", params.status);
+  if (params.category) qs.set("category", params.category);
+  const serialized = qs.toString();
+  return serialized.length > 0 ? `/practice?${serialized}` : "/practice";
 }
 
 export default async function PracticePage({
@@ -33,14 +54,21 @@ export default async function PracticePage({
 }: {
   searchParams?: Promise<PracticeSearchParams>;
 }) {
-  await requireStudentOrRedirect("/practice");
-
   const resolvedParams = (await searchParams) ?? {};
+  const topic = readSingleParam(resolvedParams.topic);
+  const difficulty = readSingleParam(resolvedParams.difficulty);
+  const status = readSingleParam(resolvedParams.status);
+  const category = readSingleParam(resolvedParams.category);
+
+  await requireStudentOrRedirect(
+    buildPracticeNextPath({ topic, difficulty, status, category })
+  );
+
   const catalogResult = await listPracticeCatalog({
-    topicModuleId: readSingleParam(resolvedParams.topic),
-    difficulty: readSingleParam(resolvedParams.difficulty),
-    solveStatus: readSingleParam(resolvedParams.status),
-    category: readSingleParam(resolvedParams.category),
+    topicModuleId: topic,
+    difficulty,
+    solveStatus: status,
+    category,
   });
 
   if (!catalogResult.ok) {

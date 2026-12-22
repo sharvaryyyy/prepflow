@@ -500,6 +500,20 @@ describe("canonical seed dataset & validation", () => {
     expect(() =>
       validateCanonicalSeedDataset(publishedDuplicateOrder)
     ).toThrow(/Duplicate diagnostic_order 1/i);
+
+    const orphanedCuratedItem = cloneDataset();
+    orphanedCuratedItem.topicModules[0] = {
+      ...orphanedCuratedItem.topicModules[0]!,
+      status: "archived",
+      archived_at: "2026-12-15T00:00:00Z",
+    };
+    const firstNonDiagIdx = orphanedCuratedItem.practiceItems.findIndex(
+      (i) => !i.is_diagnostic && i.topic_module_id === orphanedCuratedItem.topicModules[0]!.id
+    );
+    expect(firstNonDiagIdx).toBeGreaterThanOrEqual(0);
+    expect(() =>
+      validateCanonicalSeedDataset(orphanedCuratedItem)
+    ).toThrow(/cannot belong to archived TopicModule/i);
   });
 
   test("runs supabase/seed/run.ts directly on Node, parses .env.local, and exits non-zero on missing or invalid credentials", () => {
