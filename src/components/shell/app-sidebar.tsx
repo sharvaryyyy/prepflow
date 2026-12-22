@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, Map } from "lucide-react";
+import { CalendarCheck, Code2, Map } from "lucide-react";
 import { PrepFlowMark } from "@/components/brand/prepflow-mark";
 import { AccountMenu } from "@/components/shell/account-menu";
 import {
@@ -30,6 +30,8 @@ export function AppSidebar({
     pathname === "/workspace" || pathname.startsWith("/workspace/");
   const isRoadmapActive =
     pathname === "/roadmap" || pathname.startsWith("/roadmap/");
+  const isPracticeActive =
+    pathname === "/practice" || pathname.startsWith("/practice/");
 
   return (
     <Sidebar collapsible="icon">
@@ -83,6 +85,23 @@ export function AppSidebar({
                   <Link href="/roadmap">
                     <Map className="size-[18px]" aria-hidden="true" />
                     <span>Roadmap</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isPracticeActive}
+                  tooltip="Practice"
+                  className={
+                    isPracticeActive
+                      ? "h-10 bg-sidebar-accent font-medium text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      : "h-10 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  }
+                >
+                  <Link href="/practice">
+                    <Code2 className="size-[18px]" aria-hidden="true" />
+                    <span>Practice</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

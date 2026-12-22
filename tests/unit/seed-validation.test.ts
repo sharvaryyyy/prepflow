@@ -64,6 +64,61 @@ describe("canonical seed dataset & validation", () => {
       expect(key.source.trim().length).toBeGreaterThan(0);
       expect(key.license.trim().length).toBeGreaterThan(0);
     }
+
+    expect(CANONICAL_TOPIC_MODULES).toHaveLength(19);
+    expect(CANONICAL_PRACTICE_ITEMS).toHaveLength(47);
+    expect(CANONICAL_ANSWER_KEYS).toHaveLength(47);
+
+    const curatedItems = CANONICAL_PRACTICE_ITEMS.filter(
+      (item) => !item.is_diagnostic && item.status === "published"
+    );
+    expect(curatedItems).toHaveLength(38);
+    expect(new Set(curatedItems.map((i) => i.format))).toEqual(
+      new Set(["coding", "concept", "mcq"])
+    );
+    expect(new Set(curatedItems.map((i) => i.difficulty))).toEqual(
+      new Set(["easy", "medium", "hard"])
+    );
+
+    const curatedPerTopic = new Map<string, number>();
+    for (const item of curatedItems) {
+      expect(item.diagnostic_order).toBeNull();
+      curatedPerTopic.set(
+        item.topic_module_id,
+        (curatedPerTopic.get(item.topic_module_id) ?? 0) + 1
+      );
+    }
+    for (const mod of CANONICAL_TOPIC_MODULES) {
+      expect(curatedPerTopic.get(mod.id)).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  test("rejects published topics with fewer than 2 curated non-diagnostic items or non-diagnostic items with diagnostic_order", () => {
+    const missingSecondCurated = cloneDataset();
+    const removedItem = missingSecondCurated.practiceItems.find(
+      (item) => !item.is_diagnostic && item.topic_module_id === "dsa-arrays-hashing"
+    )!;
+    missingSecondCurated.practiceItems = missingSecondCurated.practiceItems.filter(
+      (item) => item.id !== removedItem.id
+    );
+    missingSecondCurated.answerKeys = missingSecondCurated.answerKeys.filter(
+      (key) => key.practice_item_id !== removedItem.id
+    );
+    expect(() => validateCanonicalSeedDataset(missingSecondCurated)).toThrow(
+      /at least 2 published non-diagnostic/i
+    );
+
+    const nonDiagWithOrder = cloneDataset();
+    const firstCuratedIndex = nonDiagWithOrder.practiceItems.findIndex(
+      (item) => !item.is_diagnostic
+    );
+    nonDiagWithOrder.practiceItems[firstCuratedIndex] = {
+      ...nonDiagWithOrder.practiceItems[firstCuratedIndex]!,
+      diagnostic_order: 99,
+    };
+    expect(() => validateCanonicalSeedDataset(nonDiagWithOrder)).toThrow(
+      /diagnostic_order set to null/i
+    );
   });
 
   test("rejects blank source or license on topic_modules, practice_items, and answer keys", () => {

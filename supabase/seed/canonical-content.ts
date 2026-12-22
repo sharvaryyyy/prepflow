@@ -14,6 +14,7 @@ export type PracticeFormat = (typeof PRACTICE_FORMATS)[number];
 
 export const MIN_DIAGNOSTIC_ITEM_COUNT = 5;
 export const MAX_DIAGNOSTIC_DURATION_SECONDS = 600;
+export const MIN_CURATED_PRACTICE_ITEMS_PER_TOPIC = 2;
 
 const SLUG_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_SLUG_LENGTH = 120;
@@ -642,6 +643,839 @@ export const CANONICAL_PRACTICE_ITEMS: readonly CanonicalPracticeItemSeed[] = [
     source: ORIGINAL_SOURCE,
     license: OPEN_LICENSE,
   },
+  // Curated non-diagnostic practice items (2 per published TopicModule across all 19 topics)
+  {
+    id: "prac-dsa-basics-recurrence-bounds",
+    topic_module_id: "dsa-basics-complexity",
+    title: "Asymptotic Bound for Halving With Linear Work",
+    prompt:
+      "An algorithm processes an array of length n, performs O(n) partitioning work, and then recurses on only one subarray of size n / 2 until size 1. What is its tight worst-case time complexity?",
+    format: "mcq",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      { id: "a", text: "O(log n)" },
+      { id: "b", text: "O(n)" },
+      { id: "c", text: "O(n log n)" },
+      { id: "d", text: "O(n^2)" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-basics-pair-sum-count",
+    topic_module_id: "dsa-basics-complexity",
+    title: "Count Target Sum Pairs in Linear Time",
+    prompt:
+      "Given an integer array `nums` and an integer `target`, write a function that returns the number of index pairs `(i, j)` with `0 <= i < j < nums.length` such that `nums[i] + nums[j] === target` in O(n) expected time and O(n) auxiliary space.",
+    format: "coding",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 480,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-arrays-subarray-sum-k",
+    topic_module_id: "dsa-arrays-hashing",
+    title: "Count Contiguous Subarrays Summing to K",
+    prompt:
+      "Given an integer array `nums` (which may include negative values and zeros) and an integer `k`, return the total number of non-empty contiguous subarrays whose elements sum to `k` in O(n) expected time.",
+    format: "coding",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 600,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-arrays-longest-consecutive",
+    topic_module_id: "dsa-arrays-hashing",
+    title: "Longest Consecutive Integer Streak",
+    prompt:
+      "Given an unsorted integer array `nums`, return the length of the longest sequence of consecutive integers (e.g., `[10, 4, 20, 1, 3, 2]` -> `4` for `1, 2, 3, 4`) in O(n) expected time without sorting.",
+    format: "coding",
+    difficulty: "hard",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 900,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-binary-search-lower-bound",
+    topic_module_id: "dsa-binary-search",
+    title: "Lower-Bound Binary Search Loop Invariant",
+    prompt:
+      "You want the smallest index `i` in `[0, n]` of a sorted array `arr` such that `arr[i] >= target` (returning `n` if every element is smaller). Which loop setup preserves the exact boundary invariant?",
+    format: "mcq",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      {
+        id: "a",
+        text: "Initialize `lo = 0, hi = n`; while `lo < hi`, set `hi = mid` when `arr[mid] >= target` else `lo = mid + 1`.",
+      },
+      {
+        id: "b",
+        text: "Initialize `lo = 0, hi = n - 1`; while `lo < hi`, set `hi = mid - 1` when `arr[mid] >= target` else `lo = mid`.",
+      },
+      {
+        id: "c",
+        text: "Initialize `lo = 0, hi = n`; while `lo <= hi`, set `hi = mid` when `arr[mid] > target` else `lo = mid`.",
+      },
+      {
+        id: "d",
+        text: "Initialize `lo = -1, hi = n - 1`; while `lo < hi`, return `mid` on the first match.",
+      },
+    ],
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-binary-search-ship-capacity",
+    topic_module_id: "dsa-binary-search",
+    title: "Minimum Daily Freight Capacity",
+    prompt:
+      "Packages with positive integer weights `weights[0..n-1]` must be loaded onto trucks in their given order across at most `days` days. Find the smallest single-day weight capacity that ships all packages within `days` days.",
+    format: "coding",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 720,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-strings-anagram-windows",
+    topic_module_id: "dsa-strings",
+    title: "Find All Pattern Anagram Start Indices",
+    prompt:
+      "Given lowercase strings `text` and `pattern`, return all starting indices `i` in `text` where the substring `text[i .. i + pattern.length - 1]` is a permutation of `pattern` in O(n) time.",
+    format: "coding",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 600,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-strings-kmp-lps",
+    topic_module_id: "dsa-strings",
+    title: "KMP Prefix Function Fallback Guarantee",
+    prompt:
+      "During Knuth-Morris-Pratt (KMP) string matching, why does falling back pattern index `j` to `lps[j - 1]` on a mismatch preserve correctness and guarantee O(n + m) total time?",
+    format: "mcq",
+    difficulty: "hard",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 120,
+    options: [
+      {
+        id: "a",
+        text: "Because `lps[j - 1]` is the longest proper prefix of `pattern[0..j-1]` that is also a suffix, so earlier alignments cannot match and the text pointer never moves backward.",
+      },
+      {
+        id: "b",
+        text: "Because `lps[j - 1]` hashes the mismatched character directly to the next occurrence in `text`.",
+      },
+      {
+        id: "c",
+        text: "Because the text pointer jumps backward by `lps[j - 1]` steps while resetting `j` to zero.",
+      },
+      {
+        id: "d",
+        text: "Because `lps` sorts the pattern characters so mismatches skip entire blocks of size `m`.",
+      },
+    ],
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-linked-lists-cycle-entry",
+    topic_module_id: "dsa-linked-lists",
+    title: "Locating the Entry Node of a List Cycle",
+    prompt:
+      "In Floyd's cycle-detection algorithm, `slow` advances 1 step and `fast` advances 2 steps until they meet inside a cycle. Resetting `slow` to `head` and moving both 1 step at a time makes them collide at the cycle entry. Why?",
+    format: "mcq",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 120,
+    options: [
+      {
+        id: "a",
+        text: "If `head` is `L` steps before entry and the meeting point is `k` steps past entry inside a cycle of length `C`, `L + k` is a multiple of `C`, so `L` more steps reach entry.",
+      },
+      {
+        id: "b",
+        text: "The meeting point is always halfway around the cycle from the entry node.",
+      },
+      {
+        id: "c",
+        text: "Resetting `slow` doubles the cycle length so both pointers traverse the list once.",
+      },
+      {
+        id: "d",
+        text: "It only works when `L` is strictly less than the cycle length `C`.",
+      },
+    ],
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-linked-lists-reverse-k-group",
+    topic_module_id: "dsa-linked-lists",
+    title: "Reverse Singly Linked List in K-Sized Groups",
+    prompt:
+      "Given the `head` of a singly linked list and an integer `k >= 1`, reverse the nodes of each complete contiguous block of size `k` in-place using O(1) extra memory, leaving any trailing partial block unchanged.",
+    format: "coding",
+    difficulty: "hard",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 900,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-recursion-n-queens-diagonals",
+    topic_module_id: "dsa-recursion-backtracking",
+    title: "O(1) Diagonal Conflict Check in N-Queens",
+    prompt:
+      "When placing queens row by row on an `N x N` board, which pair of expressions uniquely identifies the main diagonal and anti-diagonal passing through cell `(row, col)`?",
+    format: "mcq",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      { id: "a", text: "`row * col` and `row + col`" },
+      { id: "b", text: "`row - col` and `row + col`" },
+      { id: "c", text: "`row % col` and `col % row`" },
+      { id: "d", text: "`Math.abs(row - col)` and `row ^ col`" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-recursion-unique-subsets",
+    topic_module_id: "dsa-recursion-backtracking",
+    title: "Generate Unique Subsets With Duplicate Elements",
+    prompt:
+      "Given an integer array `nums` that may contain duplicate values, return all distinct subsets (power set without duplicate combinations) using sorted backtracking.",
+    format: "coding",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 600,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-stacks-next-greater-right",
+    topic_module_id: "dsa-stacks-queues",
+    title: "Next Greater Element to the Right",
+    prompt:
+      "Given an integer array `nums`, produce an array `ans` where `ans[i]` is the first element strictly greater than `nums[i]` at an index `j > i`, or `-1` if none exists, in O(n) time.",
+    format: "coding",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 480,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-stacks-sliding-window-max",
+    topic_module_id: "dsa-stacks-queues",
+    title: "Sliding Window Maximum With Monotonic Deque",
+    prompt:
+      "Given an integer array `nums` and window size `k`, return the maximum value inside every contiguous window of length `k` as it slides from left to right in O(n) total time.",
+    format: "coding",
+    difficulty: "hard",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 900,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-trees-validate-bst",
+    topic_module_id: "dsa-trees-bst",
+    title: "Validate Strict Binary Search Tree Bounds",
+    prompt:
+      "Given the `root` of a binary tree, determine whether every node satisfies strict BST ordering (all left-subtree keys `< node.val` and all right-subtree keys `> node.val`) in O(n) time.",
+    format: "coding",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 480,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-trees-lca-binary-tree",
+    topic_module_id: "dsa-trees-bst",
+    title: "Lowest Common Ancestor in a Binary Tree",
+    prompt:
+      "Given the `root` of a binary tree with unique node values and two existing target nodes `p` and `q`, find their lowest common ancestor (a node is allowed to be a descendant of itself) in O(n) time.",
+    format: "coding",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 600,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-heaps-merge-intervals",
+    topic_module_id: "dsa-heaps-greedy",
+    title: "Merge Overlapping Time Intervals",
+    prompt:
+      "Given a list of closed intervals `[start, end]`, merge all overlapping intervals and return the resulting non-overlapping intervals sorted by start time in O(n log n) time.",
+    format: "coding",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 480,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-heaps-k-closest-points",
+    topic_module_id: "dsa-heaps-greedy",
+    title: "K Closest Points to the Origin",
+    prompt:
+      "Given an array of 2D integer points `points[i] = [x, y]` and an integer `k`, return the `k` points closest to `(0, 0)` by Euclidean distance in O(n log k) time using a bounded max-heap.",
+    format: "coding",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 600,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-graphs-dijkstra-invariant",
+    topic_module_id: "dsa-graphs",
+    title: "Why Dijkstra Requires Non-Negative Edge Weights",
+    prompt:
+      "Dijkstra's algorithm marks the unvisited vertex `u` with minimum tentative distance `dist[u]` as finalized. Why does this greedy invariant break if the graph contains a negative-weight edge?",
+    format: "mcq",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      {
+        id: "a",
+        text: "A later path through another unvisited vertex and a negative edge could yield a strictly smaller total distance to `u` after `u` was finalized.",
+      },
+      {
+        id: "b",
+        text: "Priority queues cannot store negative numbers.",
+      },
+      {
+        id: "c",
+        text: "Adjacency lists only support positive edge weights.",
+      },
+      {
+        id: "d",
+        text: "Negative weights turn every undirected graph into a tree.",
+      },
+    ],
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-graphs-course-schedule-kahn",
+    topic_module_id: "dsa-graphs",
+    title: "Topological Course Order With Kahn's Algorithm",
+    prompt:
+      "Given `numCourses` labeled `0..numCourses-1` and prerequisite pairs `[course, prereq]`, return a valid completion order of all courses using BFS in-degree peeling, or an empty array if a dependency cycle exists.",
+    format: "coding",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 600,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-dp-non-adjacent-max-sum",
+    topic_module_id: "dsa-dynamic-programming",
+    title: "Maximum Sum Without Adjacent Picks",
+    prompt:
+      "Given a non-negative integer array `nums`, compute the maximum sum of a subsequence in which no two chosen elements are adjacent in O(n) time and O(1) extra space.",
+    format: "coding",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 420,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-dp-edit-distance",
+    topic_module_id: "dsa-dynamic-programming",
+    title: "Minimum Edit Distance Between Strings",
+    prompt:
+      "Given strings `word1` and `word2`, return the minimum number of single-character insert, delete, or replace operations required to transform `word1` into `word2`.",
+    format: "coding",
+    difficulty: "hard",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 900,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-os-mutex-vs-semaphore",
+    topic_module_id: "core-cs-os",
+    title: "Mutex Ownership vs Counting Semaphore Signaling",
+    prompt:
+      "Explain the semantic difference between a mutex and a counting semaphore in operating systems—covering ownership, priority inheritance, and producer-consumer signaling.",
+    format: "concept",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 180,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-os-thrashing-working-set",
+    topic_module_id: "core-cs-os",
+    title: "Diagnosing Virtual Memory Thrashing",
+    prompt:
+      "An OS increases the degree of multiprogramming, causing disk paging I/O to spike while CPU utilization suddenly plummets toward zero. Which mechanism best explains and mitigates this condition?",
+    format: "mcq",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      {
+        id: "a",
+        text: "Thrashing occurs because the sum of active processes' working sets exceeds physical frames; suspend excess processes or allocate frames via working-set tracking.",
+      },
+      {
+        id: "b",
+        text: "CPU clock throttling occurred; switch the scheduler from Round-Robin to First-Come-First-Served.",
+      },
+      {
+        id: "c",
+        text: "Decrease page size to 64 bytes so every process gets more virtual addresses.",
+      },
+      {
+        id: "d",
+        text: "Disable TLB caching so page-table walks bypass physical memory.",
+      },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-dbms-bplus-tree-range",
+    topic_module_id: "core-cs-dbms",
+    title: "B+ Tree vs Hash Index for Range Queries",
+    prompt:
+      "A table stores 20 million timestamped orders and frequently serves queries like `WHERE created_at BETWEEN '2026-01-01' AND '2026-01-31' ORDER BY created_at`. Why do relational engines prefer a B+ tree index over a hash index?",
+    format: "mcq",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      {
+        id: "a",
+        text: "B+ trees keep keys sorted and link leaf pages sequentially, enabling O(log n + k) ordered range scans without hashing every possible timestamp.",
+      },
+      {
+        id: "b",
+        text: "Hash indexes cannot index columns with duplicate timestamps.",
+      },
+      {
+        id: "c",
+        text: "B+ trees store full row tuples inside every internal routing node.",
+      },
+      {
+        id: "d",
+        text: "Hash indexes always require full table locks during SELECT queries.",
+      },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-dbms-bcnf-tradeoff",
+    topic_module_id: "core-cs-dbms",
+    title: "BCNF vs 3NF and Dependency Preservation",
+    prompt:
+      "Explain the rule that distinguishes Boyce-Codd Normal Form (BCNF) from Third Normal Form (3NF), and describe why decomposing a relation into BCNF does not always preserve all functional dependencies.",
+    format: "concept",
+    difficulty: "hard",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 240,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-cn-tls-handshake",
+    topic_module_id: "core-cs-cn",
+    title: "Roles of Asymmetric and Symmetric Keys in TLS",
+    prompt:
+      "Walk through how a modern TLS handshake establishes confidentiality and server authenticity—explaining why asymmetric cryptography is used during handshake setup while symmetric encryption handles application data.",
+    format: "concept",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 180,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-cn-tcp-slow-start",
+    topic_module_id: "core-cs-cn",
+    title: "TCP Slow Start and Congestion Avoidance Transition",
+    prompt:
+      "A TCP sender starts with `cwnd = 1 MSS` and `ssthresh = 16 MSS`. Assuming every segment in each RTT is acknowledged without loss, how does `cwnd` grow before and after reaching `ssthresh`?",
+    format: "mcq",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      {
+        id: "a",
+        text: "Exponentially (doubling per RTT) up to 16 MSS during slow start, then linearly (+1 MSS per RTT) during congestion avoidance.",
+      },
+      {
+        id: "b",
+        text: "Linearly (+1 MSS per RTT) up to 16 MSS, then exponentially thereafter.",
+      },
+      {
+        id: "c",
+        text: "It jumps immediately to 16 MSS on the first ACK and stays constant.",
+      },
+      {
+        id: "d",
+        text: "It halves `cwnd` each RTT once it crosses `ssthresh`.",
+      },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-oops-composition-vs-inheritance",
+    topic_module_id: "core-cs-oops",
+    title: "Favoring Composition Over Implementation Inheritance",
+    prompt:
+      "Explain why object-oriented design favors composing small behavior interfaces over deep class inheritance hierarchies, and give a concrete example of the fragile base-class problem.",
+    format: "concept",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 180,
+    options: null,
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-oops-lsp-violation",
+    topic_module_id: "core-cs-oops",
+    title: "Detecting a Liskov Substitution Principle Violation",
+    prompt:
+      "A `Rectangle` class supports `setWidth(w)` and `setHeight(h)` independently. A `Square` subclass overrides both setters to force `width === height`. Why does this violate the Liskov Substitution Principle (LSP)?",
+    format: "mcq",
+    difficulty: "hard",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 120,
+    options: [
+      {
+        id: "a",
+        text: "Callers expecting `Rectangle` postconditions (`width` unchanged when setting `height`) break silently when passed a `Square`.",
+      },
+      {
+        id: "b",
+        text: "Because `Square` adds an extra private field to the subclass.",
+      },
+      {
+        id: "c",
+        text: "Because LSP forbids overriding any non-abstract method.",
+      },
+      {
+        id: "d",
+        text: "Because `Rectangle` has higher memory overhead than `Square`.",
+      },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-percentages-weighted-avg",
+    topic_module_id: "aptitude-percentages-ratios",
+    title: "Weighted Average Across Two Cohort Batches",
+    prompt:
+      "Batch A has 40 students with an average mock score of 72, and Batch B has 60 students with an average mock score of 82. What is the combined average score of all 100 students?",
+    format: "mcq",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      { id: "a", text: "77" },
+      { id: "b", text: "78" },
+      { id: "c", text: "79" },
+      { id: "d", text: "76" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-percentages-markup-discount",
+    topic_module_id: "aptitude-percentages-ratios",
+    title: "Net Margin After Markup and Retail Discount",
+    prompt:
+      "A store marks a laptop 50% above its cost price and then offers a 20% discount on the marked price during a sale. What is the store's net profit percentage?",
+    format: "mcq",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 120,
+    options: [
+      { id: "a", text: "30% profit" },
+      { id: "b", text: "25% profit" },
+      { id: "c", text: "20% profit" },
+      { id: "d", text: "10% profit" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-speed-round-trip-avg",
+    topic_module_id: "aptitude-time-work-speed",
+    title: "Average Speed on an Equal-Distance Round Trip",
+    prompt:
+      "A commuter drives from campus to an office at 60 km/h and returns along the exact same route at 40 km/h. What is the average speed for the entire round trip?",
+    format: "mcq",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      { id: "a", text: "50 km/h" },
+      { id: "b", text: "48 km/h" },
+      { id: "c", text: "46 km/h" },
+      { id: "d", text: "52 km/h" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-speed-relative-trains",
+    topic_module_id: "aptitude-time-work-speed",
+    title: "Opposite-Direction Trains Crossing Time",
+    prompt:
+      "Train A (length 180 m) travels east at 72 km/h and Train B (length 240 m) travels west on a parallel track at 36 km/h. How many seconds pass from the moment their engines meet until their last carriages clear each other?",
+    format: "mcq",
+    difficulty: "hard",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 150,
+    options: [
+      { id: "a", text: "12 seconds" },
+      { id: "b", text: "14 seconds" },
+      { id: "c", text: "18 seconds" },
+      { id: "d", text: "42 seconds" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-prob-committee-selection",
+    topic_module_id: "aptitude-probability-combinatorics",
+    title: "Panel Selection With Minimum Role Constraint",
+    prompt:
+      "A 4-member hiring panel must be formed from 5 engineers and 4 designers such that at least 2 designers are included. In how many distinct ways can the panel be chosen?",
+    format: "mcq",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 120,
+    options: [
+      { id: "a", text: "60" },
+      { id: "b", text: "80" },
+      { id: "c", text: "81" },
+      { id: "d", text: "126" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-prob-bayes-alert",
+    topic_module_id: "aptitude-probability-combinatorics",
+    title: "Conditional Probability of a True Alert",
+    prompt:
+      "In a fleet, 10% of deployments have a latent defect. An automated canary test raises an alert on 90% of defective deployments and falsely raises an alert on 10% of healthy deployments. Given that an alert fired, what is the probability the deployment actually has a defect?",
+    format: "mcq",
+    difficulty: "hard",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 150,
+    options: [
+      { id: "a", text: "0.90" },
+      { id: "b", text: "0.50" },
+      { id: "c", text: "0.10" },
+      { id: "d", text: "0.81" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-logic-number-series",
+    topic_module_id: "aptitude-logical-reasoning",
+    title: "Exponential-Difference Number Sequence",
+    prompt:
+      "Find the missing next term in the sequence: `3, 7, 15, 31, 63, ?`",
+    format: "mcq",
+    difficulty: "easy",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 90,
+    options: [
+      { id: "a", text: "95" },
+      { id: "b", text: "125" },
+      { id: "c", text: "127" },
+      { id: "d", text: "129" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-logic-circular-seating",
+    topic_module_id: "aptitude-logical-reasoning",
+    title: "Six-Seat Circular Table Deduction",
+    prompt:
+      "Six colleagues A, B, C, D, E, and F sit equally spaced around a circular table facing the center. A sits directly opposite D. B sits immediately to the right of A. C sits directly opposite B. E is not adjacent to A. Who sits immediately to the left of D?",
+    format: "mcq",
+    difficulty: "medium",
+    is_diagnostic: false,
+    diagnostic_order: null,
+    estimated_seconds: 120,
+    options: [
+      { id: "a", text: "B" },
+      { id: "b", text: "C" },
+      { id: "c", text: "E" },
+      { id: "d", text: "F" },
+    ],
+    status: "published",
+    archived_at: null,
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
 ];
 
 export const CANONICAL_ANSWER_KEYS: readonly CanonicalAnswerKeySeed[] = [
@@ -733,6 +1567,406 @@ export const CANONICAL_ANSWER_KEYS: readonly CanonicalAnswerKeySeed[] = [
     explanation:
       "P(at least one fails) = 1 - P(both pass) = 1 - (0.8 * 0.7) = 1 - 0.56 = 0.44.",
     source: ORIGINAL_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-basics-recurrence-bounds",
+    practice_item_id: "prac-dsa-basics-recurrence-bounds",
+    correct_option_id: "b",
+    reference_solution: null,
+    explanation:
+      "The total work forms a geometric series n + n/2 + n/4 + ... < 2n, which sums to O(n).",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-basics-pair-sum-count",
+    practice_item_id: "prac-dsa-basics-pair-sum-count",
+    correct_option_id: null,
+    reference_solution:
+      "function countPairs(nums: number[], target: number): number {\n  const seen = new Map<number, number>();\n  let pairs = 0;\n  for (const num of nums) {\n    const need = target - num;\n    pairs += seen.get(need) ?? 0;\n    seen.set(num, (seen.get(num) ?? 0) + 1);\n  }\n  return pairs;\n}",
+    explanation:
+      "Scanning left to right and counting previously seen complements ensures every pair (i, j) with i < j is counted once in O(n) time and O(n) space.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-arrays-subarray-sum-k",
+    practice_item_id: "prac-dsa-arrays-subarray-sum-k",
+    correct_option_id: null,
+    reference_solution:
+      "function subarraySum(nums: number[], k: number): number {\n  const prefixCounts = new Map<number, number>([[0, 1]]);\n  let prefix = 0;\n  let total = 0;\n  for (const num of nums) {\n    prefix += num;\n    total += prefixCounts.get(prefix - k) ?? 0;\n    prefixCounts.set(prefix, (prefixCounts.get(prefix) ?? 0) + 1);\n  }\n  return total;\n}",
+    explanation:
+      "A subarray [i..j] sums to k iff prefix[j] - prefix[i - 1] = k. Seeding prefixCounts with {0: 1} counts subarrays starting at index 0.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-arrays-longest-consecutive",
+    practice_item_id: "prac-dsa-arrays-longest-consecutive",
+    correct_option_id: null,
+    reference_solution:
+      "function longestConsecutive(nums: number[]): number {\n  const set = new Set(nums);\n  let best = 0;\n  for (const n of set) {\n    if (!set.has(n - 1)) {\n      let cur = n;\n      while (set.has(cur + 1)) cur += 1;\n      best = Math.max(best, cur - n + 1);\n    }\n  }\n  return best;\n}",
+    explanation:
+      "Only starting a forward walk when `n - 1` is absent ensures each element in the set is visited at most twice overall, giving O(n) expected time.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-binary-search-lower-bound",
+    practice_item_id: "prac-dsa-binary-search-lower-bound",
+    correct_option_id: "a",
+    reference_solution: null,
+    explanation:
+      "Using half-open bounds [lo, hi) with hi = n keeps `hi` always pointing to a valid candidate >= target (or n), converging when lo === hi.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-binary-search-ship-capacity",
+    practice_item_id: "prac-dsa-binary-search-ship-capacity",
+    correct_option_id: null,
+    reference_solution:
+      "function shipWithinDays(weights: number[], days: number): number {\n  let lo = Math.max(...weights);\n  let hi = weights.reduce((a, b) => a + b, 0);\n  while (lo < hi) {\n    const mid = lo + Math.floor((hi - lo) / 2);\n    let needed = 1;\n    let load = 0;\n    for (const w of weights) {\n      if (load + w > mid) { needed += 1; load = 0; }\n      load += w;\n    }\n    if (needed <= days) hi = mid;\n    else lo = mid + 1;\n  }\n  return lo;\n}",
+    explanation:
+      "Feasibility is monotonic in capacity, bounded between max(weights) and sum(weights), so binary search on the answer finds the minimum valid capacity in O(n log sum).",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-strings-anagram-windows",
+    practice_item_id: "prac-dsa-strings-anagram-windows",
+    correct_option_id: null,
+    reference_solution:
+      "function findAnagrams(text: string, pattern: string): number[] {\n  if (pattern.length > text.length) return [];\n  const diff = new Array<number>(26).fill(0);\n  const a = 97;\n  for (let i = 0; i < pattern.length; i++) {\n    diff[text.charCodeAt(i) - a] += 1;\n    diff[pattern.charCodeAt(i) - a] -= 1;\n  }\n  let nonZero = diff.filter((v) => v !== 0).length;\n  const res: number[] = nonZero === 0 ? [0] : [];\n  for (let i = pattern.length; i < text.length; i++) {\n    const addIdx = text.charCodeAt(i) - a;\n    const remIdx = text.charCodeAt(i - pattern.length) - a;\n    if (diff[addIdx] === 0) nonZero += 1;\n    diff[addIdx] += 1;\n    if (diff[addIdx] === 0) nonZero -= 1;\n    if (diff[remIdx] === 0) nonZero += 1;\n    diff[remIdx] -= 1;\n    if (diff[remIdx] === 0) nonZero -= 1;\n    if (nonZero === 0) res.push(i - pattern.length + 1);\n  }\n  return res;\n}",
+    explanation:
+      "Tracking a 26-bucket frequency delta and non-zero bucket count slides the fixed window across `text` in O(n) time and O(1) space.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-strings-kmp-lps",
+    practice_item_id: "prac-dsa-strings-kmp-lps",
+    correct_option_id: "a",
+    reference_solution: null,
+    explanation:
+      "`lps[j - 1]` stores the widest proper prefix of `pattern[0..j-1]` matching its suffix, letting KMP skip impossible shifts without moving the text cursor backward.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-linked-lists-cycle-entry",
+    practice_item_id: "prac-dsa-linked-lists-cycle-entry",
+    correct_option_id: "a",
+    reference_solution: null,
+    explanation:
+      "At collision, fast traveled 2(L + k) = L + k + mC, hence L + k = mC, meaning advancing L steps from k lands back at the cycle entry.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-linked-lists-reverse-k-group",
+    practice_item_id: "prac-dsa-linked-lists-reverse-k-group",
+    correct_option_id: null,
+    reference_solution:
+      "function reverseKGroup(head: ListNode | null, k: number): ListNode | null {\n  const dummy = { val: 0, next: head };\n  let groupPrev = dummy;\n  while (true) {\n    let kth: ListNode | null = groupPrev;\n    for (let i = 0; i < k && kth; i++) kth = kth.next;\n    if (!kth) break;\n    const groupNext = kth.next;\n    let prev = groupNext;\n    let curr = groupPrev.next;\n    while (curr !== groupNext) {\n      const tmp = curr!.next;\n      curr!.next = prev;\n      prev = curr;\n      curr = tmp;\n    }\n    const tail = groupPrev.next!;\n    groupPrev.next = kth;\n    groupPrev = tail;\n  }\n  return dummy.next;\n}",
+    explanation:
+      "Look ahead k nodes before reversing each group; reverse pointers toward `groupNext` and stitch the previous group tail to `kth` in O(1) space.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-recursion-n-queens-diagonals",
+    practice_item_id: "prac-dsa-recursion-n-queens-diagonals",
+    correct_option_id: "b",
+    reference_solution: null,
+    explanation:
+      "Cells sharing a main diagonal have constant `row - col`, while cells sharing an anti-diagonal have constant `row + col`.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-recursion-unique-subsets",
+    practice_item_id: "prac-dsa-recursion-unique-subsets",
+    correct_option_id: null,
+    reference_solution:
+      "function subsetsWithDup(nums: number[]): number[][] {\n  const sorted = [...nums].sort((a, b) => a - b);\n  const res: number[][] = [];\n  const path: number[] = [];\n  function dfs(start: number) {\n    res.push([...path]);\n    for (let i = start; i < sorted.length; i++) {\n      if (i > start && sorted[i] === sorted[i - 1]) continue;\n      path.push(sorted[i]);\n      dfs(i + 1);\n      path.pop();\n    }\n  }\n  dfs(0);\n  return res;\n}",
+    explanation:
+      "Sorting groups equal numbers together; skipping `sorted[i] === sorted[i - 1]` when `i > start` avoids branching duplicate subsets at the same depth.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-stacks-next-greater-right",
+    practice_item_id: "prac-dsa-stacks-next-greater-right",
+    correct_option_id: null,
+    reference_solution:
+      "function nextGreaterElements(nums: number[]): number[] {\n  const ans = new Array<number>(nums.length).fill(-1);\n  const stack: number[] = [];\n  for (let i = 0; i < nums.length; i++) {\n    while (stack.length > 0 && nums[stack[stack.length - 1]] < nums[i]) {\n      ans[stack.pop()!] = nums[i];\n    }\n    stack.push(i);\n  }\n  return ans;\n}",
+    explanation:
+      "Maintaining indices of a monotonically decreasing stack ensures each index is pushed and popped at most once, giving O(n) worst-case time.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-stacks-sliding-window-max",
+    practice_item_id: "prac-dsa-stacks-sliding-window-max",
+    correct_option_id: null,
+    reference_solution:
+      "function maxSlidingWindow(nums: number[], k: number): number[] {\n  const deque: number[] = [];\n  const res: number[] = [];\n  for (let i = 0; i < nums.length; i++) {\n    if (deque.length > 0 && deque[0] <= i - k) deque.shift();\n    while (deque.length > 0 && nums[deque[deque.length - 1]] <= nums[i]) deque.pop();\n    deque.push(i);\n    if (i >= k - 1) res.push(nums[deque[0]]);\n  }\n  return res;\n}",
+    explanation:
+      "Evicting expired indices from the front and smaller values from the back keeps the current window maximum at the front of the deque in O(n) time.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-trees-validate-bst",
+    practice_item_id: "prac-dsa-trees-validate-bst",
+    correct_option_id: null,
+    reference_solution:
+      "function isValidBST(root: TreeNode | null, min = -Infinity, max = Infinity): boolean {\n  if (!root) return true;\n  if (root.val <= min || root.val >= max) return false;\n  return isValidBST(root.left, min, root.val) && isValidBST(root.right, root.val, max);\n}",
+    explanation:
+      "Propagating strict ancestor bounds (min, max) catches deep subtree violations that local parent-child comparisons miss.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-trees-lca-binary-tree",
+    practice_item_id: "prac-dsa-trees-lca-binary-tree",
+    correct_option_id: null,
+    reference_solution:
+      "function lowestCommonAncestor(root: TreeNode | null, p: TreeNode, q: TreeNode): TreeNode | null {\n  if (!root || root === p || root === q) return root;\n  const left = lowestCommonAncestor(root.left, p, q);\n  const right = lowestCommonAncestor(root.right, p, q);\n  if (left && right) return root;\n  return left ?? right;\n}",
+    explanation:
+      "If both subtrees return non-null, `root` is the split point (LCA); otherwise propagate whichever subtree found `p` or `q`.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-heaps-merge-intervals",
+    practice_item_id: "prac-dsa-heaps-merge-intervals",
+    correct_option_id: null,
+    reference_solution:
+      "function mergeIntervals(intervals: number[][]): number[][] {\n  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);\n  const merged: number[][] = [];\n  for (const [start, end] of sorted) {\n    const last = merged[merged.length - 1];\n    if (!last || start > last[1]) merged.push([start, end]);\n    else last[1] = Math.max(last[1], end);\n  }\n  return merged;\n}",
+    explanation:
+      "Sorting by start ensures any overlapping interval is adjacent to the latest merged range, allowing a single linear merge pass.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-heaps-k-closest-points",
+    practice_item_id: "prac-dsa-heaps-k-closest-points",
+    correct_option_id: null,
+    reference_solution:
+      "Maintain a max-heap of size k keyed by squared distance `x*x + y*y`. For each point, push onto the heap and pop the farthest point whenever heap size exceeds k; remaining k entries are the answer in O(n log k).",
+    explanation:
+      "A bounded max-heap of size k avoids sorting all n points when k << n and avoids floating-point square roots by comparing squared distances.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-graphs-dijkstra-invariant",
+    practice_item_id: "prac-dsa-graphs-dijkstra-invariant",
+    correct_option_id: "a",
+    reference_solution: null,
+    explanation:
+      "With only non-negative weights, any path extending an unvisited vertex cannot shrink below `dist[u]`. Negative edges invalidate that monotonicity.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-graphs-course-schedule-kahn",
+    practice_item_id: "prac-dsa-graphs-course-schedule-kahn",
+    correct_option_id: null,
+    reference_solution:
+      "function findOrder(numCourses: number, prerequisites: number[][]): number[] {\n  const adj: number[][] = Array.from({ length: numCourses }, () => []);\n  const indeg = new Array<number>(numCourses).fill(0);\n  for (const [course, prereq] of prerequisites) {\n    adj[prereq].push(course);\n    indeg[course] += 1;\n  }\n  const queue: number[] = [];\n  for (let i = 0; i < numCourses; i++) if (indeg[i] === 0) queue.push(i);\n  const order: number[] = [];\n  for (let head = 0; head < queue.length; head++) {\n    const u = queue[head];\n    order.push(u);\n    for (const v of adj[u]) {\n      indeg[v] -= 1;\n      if (indeg[v] === 0) queue.push(v);\n    }\n  }\n  return order.length === numCourses ? order : [];\n}",
+    explanation:
+      "Peeling zero-in-degree vertices yields a valid topological order iff all `numCourses` nodes are visited; fewer visited nodes prove a cycle exists.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-dp-non-adjacent-max-sum",
+    practice_item_id: "prac-dsa-dp-non-adjacent-max-sum",
+    correct_option_id: null,
+    reference_solution:
+      "function maxNonAdjacentSum(nums: number[]): number {\n  let prev2 = 0;\n  let prev1 = 0;\n  for (const n of nums) {\n    const next = Math.max(prev1, prev2 + n);\n    prev2 = prev1;\n    prev1 = next;\n  }\n  return prev1;\n}",
+    explanation:
+      "Each index either skips `nums[i]` (`prev1`) or takes it (`prev2 + nums[i]`), requiring only two rolling variables.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-dsa-dp-edit-distance",
+    practice_item_id: "prac-dsa-dp-edit-distance",
+    correct_option_id: null,
+    reference_solution:
+      "function minDistance(a: string, b: string): number {\n  const dp = Array.from({ length: a.length + 1 }, (_, i) =>\n    Array.from({ length: b.length + 1 }, (__, j) => (i === 0 ? j : j === 0 ? i : 0))\n  );\n  for (let i = 1; i <= a.length; i++) {\n    for (let j = 1; j <= b.length; j++) {\n      dp[i][j] = a[i - 1] === b[j - 1]\n        ? dp[i - 1][j - 1]\n        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);\n    }\n  }\n  return dp[a.length][b.length];\n}",
+    explanation:
+      "At mismatch, `dp[i-1][j]` corresponds to deletion, `dp[i][j-1]` to insertion, and `dp[i-1][j-1]` to replacement.",
+    source: DSA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-os-mutex-vs-semaphore",
+    practice_item_id: "prac-core-cs-os-mutex-vs-semaphore",
+    correct_option_id: null,
+    reference_solution:
+      "A mutex is a locking mechanism with strict thread ownership: only the thread that acquires the lock may release it, enabling priority inheritance against priority inversion. A counting semaphore is a signaling counter without ownership—any thread or ISR may call `signal`/`post` to wake waiting threads and coordinate resource pools or producer-consumer slots.",
+    explanation:
+      "Ownership (mutex) protects critical sections and supports priority inheritance, whereas semaphores synchronize events and bounded resource counts across threads.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-os-thrashing-working-set",
+    practice_item_id: "prac-core-cs-os-thrashing-working-set",
+    correct_option_id: "a",
+    reference_solution: null,
+    explanation:
+      "When active working sets exceed available RAM frames, processes continuously fault and evict each other's pages. Working-set admission control restores frame locality.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-dbms-bplus-tree-range",
+    practice_item_id: "prac-core-cs-dbms-bplus-tree-range",
+    correct_option_id: "a",
+    reference_solution: null,
+    explanation:
+      "B+ trees preserve key ordering and chain leaf pages with sibling pointers, making range scans and `ORDER BY` efficient without extra sorting.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-dbms-bcnf-tradeoff",
+    practice_item_id: "prac-core-cs-dbms-bcnf-tradeoff",
+    correct_option_id: null,
+    reference_solution:
+      "BCNF requires that for every non-trivial functional dependency X -> Y, X must be a superkey (3NF relaxes this when Y is a prime attribute). Because splitting out a violating dependency can separate attributes that participate together in another dependency across two tables, BCNF is always lossless-join achievable but not always dependency-preserving.",
+    explanation:
+      "Unlike 3NF, BCNF forbids non-superkey determinants even for prime attributes, which can occasionally split a multi-attribute dependency across decomposed relations.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-cn-tls-handshake",
+    practice_item_id: "prac-core-cs-cn-tls-handshake",
+    correct_option_id: null,
+    reference_solution:
+      "During the TLS handshake, the client and server negotiate cipher suites, the server proves identity with a CA-signed X.509 certificate, and both sides derive a shared secret via ephemeral Diffie-Hellman (ECDHE) key exchange. Once derived, bulk application traffic switches to fast symmetric AEAD ciphers (e.g., AES-GCM or ChaCha20-Poly1305) because asymmetric operations are orders of magnitude slower per byte.",
+    explanation:
+      "Asymmetric crypto authenticates the server and negotiates an ephemeral session key; fast symmetric AEAD ciphers then encrypt and authenticate all stream data.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-cn-tcp-slow-start",
+    practice_item_id: "prac-core-cs-cn-tcp-slow-start",
+    correct_option_id: "a",
+    reference_solution: null,
+    explanation:
+      "Slow start increments `cwnd` by 1 MSS per ACK (doubling per RTT) until `cwnd >= ssthresh`, after which congestion avoidance increases `cwnd` by roughly 1 MSS per RTT.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-oops-composition-vs-inheritance",
+    practice_item_id: "prac-core-cs-oops-composition-vs-inheritance",
+    correct_option_id: null,
+    reference_solution:
+      "Composition injects collaborators behind narrow interfaces (`has-a`), keeping dependencies explicit, swappable at runtime, and insulated from internal implementation changes. Deep inheritance (`is-a`) exposes parent internals to subclasses: for instance, a subclass `CountingSet` overriding `addAll()` can double-count if a parent `Set.addAll()` changes from direct insertion to calling `add()` internally (the fragile base-class problem).",
+    explanation:
+      "Composition relies solely on public contracts and allows runtime swapping, preventing internal base-class refactorings from silently breaking subclasses.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-core-cs-oops-lsp-violation",
+    practice_item_id: "prac-core-cs-oops-lsp-violation",
+    correct_option_id: "a",
+    reference_solution: null,
+    explanation:
+      "LSP requires subtypes to honor every behavioral invariant promised by the base type; mutating `width` when `setHeight` is called violates `Rectangle`'s contract.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-percentages-weighted-avg",
+    practice_item_id: "prac-aptitude-percentages-weighted-avg",
+    correct_option_id: "b",
+    reference_solution: null,
+    explanation:
+      "Total score = (40 * 72) + (60 * 82) = 2880 + 4920 = 7800. Dividing by 100 students gives 78.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-percentages-markup-discount",
+    practice_item_id: "prac-aptitude-percentages-markup-discount",
+    correct_option_id: "c",
+    reference_solution: null,
+    explanation:
+      "With cost = 100, marked price = 150. After a 20% discount, selling price = 150 * 0.80 = 120, which is a 20% profit.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-speed-round-trip-avg",
+    practice_item_id: "prac-aptitude-speed-round-trip-avg",
+    correct_option_id: "b",
+    reference_solution: null,
+    explanation:
+      "For equal distances at speeds v1 and v2, average speed = 2 * v1 * v2 / (v1 + v2) = (2 * 60 * 40) / 100 = 48 km/h.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-speed-relative-trains",
+    practice_item_id: "prac-aptitude-speed-relative-trains",
+    correct_option_id: "b",
+    reference_solution: null,
+    explanation:
+      "Speeds are 72 km/h = 20 m/s and 36 km/h = 10 m/s, giving 30 m/s relative speed in opposite directions. Total distance = 180 + 240 = 420 m; time = 420 / 30 = 14 seconds.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-prob-committee-selection",
+    practice_item_id: "prac-aptitude-prob-committee-selection",
+    correct_option_id: "c",
+    reference_solution: null,
+    explanation:
+      "Sum cases with 2, 3, or 4 designers: C(4,2)*C(5,2) + C(4,3)*C(5,1) + C(4,4)*C(5,0) = 6*10 + 4*5 + 1*1 = 60 + 20 + 1 = 81.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-prob-bayes-alert",
+    practice_item_id: "prac-aptitude-prob-bayes-alert",
+    correct_option_id: "b",
+    reference_solution: null,
+    explanation:
+      "P(defect and alert) = 0.10 * 0.90 = 0.09; P(healthy and alert) = 0.90 * 0.10 = 0.09. By Bayes' rule, P(defect | alert) = 0.09 / (0.09 + 0.09) = 0.50.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-logic-number-series",
+    practice_item_id: "prac-aptitude-logic-number-series",
+    correct_option_id: "c",
+    reference_solution: null,
+    explanation:
+      "Each step doubles the previous value and adds 1 (or adds consecutive powers of two: +4, +8, +16, +32, +64), giving 63 * 2 + 1 = 127.",
+    source: PREPINSTA_SOURCE,
+    license: OPEN_LICENSE,
+  },
+  {
+    id: "prac-aptitude-logic-circular-seating",
+    practice_item_id: "prac-aptitude-logic-circular-seating",
+    correct_option_id: "c",
+    reference_solution: null,
+    explanation:
+      "Placing A at 12 o'clock puts D at 6, B at 10 (A's right), and C at 4 (opposite B). Remaining seats are 2 and 8; since E is not adjacent to A, E sits at 8 (immediately to D's left) and F sits at 2.",
+    source: PREPINSTA_SOURCE,
     license: OPEN_LICENSE,
   },
 ];
@@ -847,6 +2081,7 @@ export function validateCanonicalSeedDataset(
   const diagnosticOrders = new Set<number>();
   const diagnosticCategories = new Set<TopicModuleCategory>();
   const diagnosticDifficulties = new Set<PracticeDifficulty>();
+  const curatedCountsByTopic = new Map<string, number>();
   let diagnosticItemCount = 0;
   let diagnosticDurationSeconds = 0;
 
@@ -960,6 +2195,22 @@ export function validateCanonicalSeedDataset(
         diagnosticDurationSeconds += item.estimated_seconds;
         diagnosticCategories.add(parentModule.category);
         diagnosticDifficulties.add(item.difficulty);
+      }
+    } else {
+      if (item.diagnostic_order !== null) {
+        throw new Error(
+          `Non-diagnostic PracticeItem "${item.id}" must have diagnostic_order set to null.`
+        );
+      }
+      if (
+        item.status === "published" &&
+        item.archived_at === null &&
+        parentModule.status === "published"
+      ) {
+        curatedCountsByTopic.set(
+          parentModule.id,
+          (curatedCountsByTopic.get(parentModule.id) ?? 0) + 1
+        );
       }
     }
 
@@ -1093,6 +2344,18 @@ export function validateCanonicalSeedDataset(
     if (!diagnosticDifficulties.has(difficulty)) {
       throw new Error(
         `Diagnostic set must cover difficulty "${difficulty}".`
+      );
+    }
+  }
+
+  for (const mod of dataset.topicModules) {
+    if (mod.status !== "published") {
+      continue;
+    }
+    const curatedCount = curatedCountsByTopic.get(mod.id) ?? 0;
+    if (curatedCount < MIN_CURATED_PRACTICE_ITEMS_PER_TOPIC) {
+      throw new Error(
+        `Published TopicModule "${mod.id}" must have at least ${MIN_CURATED_PRACTICE_ITEMS_PER_TOPIC} published non-diagnostic PracticeItems (got ${curatedCount}).`
       );
     }
   }

@@ -1,4 +1,8 @@
-import type { ContentStatus } from "@/modules/roadmap";
+import type {
+  ContentStatus,
+  TopicModule,
+  TopicModuleCategory,
+} from "@/modules/roadmap";
 
 export const PRACTICE_DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export type PracticeDifficulty = (typeof PRACTICE_DIFFICULTIES)[number];
@@ -82,6 +86,41 @@ export type DiagnosticSubmissionResult = {
   feedback: DiagnosticItemFeedback[];
   totalCount: number;
   correctCount: number;
+};
+
+export const PRACTICE_SOLVE_STATUSES = [
+  "solved",
+  "attempted",
+  "unsolved",
+] as const;
+export type PracticeSolveStatus = (typeof PRACTICE_SOLVE_STATUSES)[number];
+
+export type PracticeCatalogFilters = {
+  category?: TopicModuleCategory;
+  topicModuleId?: string;
+  difficulty?: PracticeDifficulty;
+  solveStatus?: PracticeSolveStatus;
+};
+
+export type PracticeCatalogFiltersInput = {
+  category?: string;
+  topicModuleId?: string;
+  difficulty?: string;
+  solveStatus?: string;
+};
+
+export type PracticeCatalogEntry = {
+  item: PracticeItem;
+  topic: TopicModule;
+  solveStatus: PracticeSolveStatus;
+  attemptsCount: number;
+};
+
+export type PracticeCatalogResult = {
+  entries: PracticeCatalogEntry[];
+  topics: TopicModule[];
+  totalPublishedCount: number;
+  appliedFilters: PracticeCatalogFilters;
 };
 
 export type CompletedDiagnosticSummary = {

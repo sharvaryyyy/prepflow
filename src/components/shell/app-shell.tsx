@@ -55,6 +55,9 @@ function getTopBarTitle(pathname: string, fallbackTitle: string): string {
   if (pathname === "/roadmap" || pathname.startsWith("/roadmap/")) {
     return "Roadmap";
   }
+  if (pathname === "/practice" || pathname.startsWith("/practice/")) {
+    return "Practice";
+  }
   if (pathname === "/workspace" || pathname.startsWith("/workspace/")) {
     return "Today";
   }

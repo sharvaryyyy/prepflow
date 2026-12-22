@@ -353,6 +353,11 @@ describe("RoadmapPage and RoadmapView", () => {
     ).toBeDefined();
     expect(screen.getByText("Est. 60 min")).toBeDefined();
     expect(screen.getByText("1 of 2 items solved")).toBeDefined();
+    expect(
+      screen
+        .getByRole("link", { name: "Practice this topic" })
+        .getAttribute("href")
+    ).toBe("/practice?topic=core-cs-os");
 
     // Error on toggle preserves committed state (INV-1) and shows inline destructive Alert.
     mockToggleRoadmapMilestoneAction.mockResolvedValueOnce({

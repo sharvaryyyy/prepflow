@@ -428,6 +428,15 @@ export function RoadmapView({
                       Locked until earlier milestones are ready.
                     </p>
                   ) : null}
+                  <div className="pt-1">
+                    <Button asChild variant="outline" size="sm">
+                      <Link
+                        href={`/practice?topic=${encodeURIComponent(item.topic.id)}`}
+                      >
+                        Practice this topic
+                      </Link>
+                    </Button>
+                  </div>
                 </div>
               </AccordionContent>
             </AccordionItem>
