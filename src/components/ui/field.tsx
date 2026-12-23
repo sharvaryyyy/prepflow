@@ -200,20 +200,28 @@ function FieldError({
       return null
     }
 
+    const validErrors = errors.filter(
+      (error): error is { message: string } =>
+        Boolean(error?.message && error.message.trim().length > 0)
+    )
+
+    if (!validErrors.length) {
+      return null
+    }
+
     const uniqueErrors = [
-      ...new Map(errors.map((error) => [error?.message, error])).values(),
+      ...new Map(validErrors.map((error) => [error.message, error])).values(),
     ]
 
-    if (uniqueErrors?.length == 1) {
-      return uniqueErrors[0]?.message
+    if (uniqueErrors.length === 1) {
+      return uniqueErrors[0].message
     }
 
     return (
       <ul className="ml-4 flex list-disc flex-col gap-1">
-        {uniqueErrors.map(
-          (error, index) =>
-            error?.message && <li key={index}>{error.message}</li>
-        )}
+        {uniqueErrors.map((error, index) => (
+          <li key={index}>{error.message}</li>
+        ))}
       </ul>
     )
   }, [children, errors])

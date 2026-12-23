@@ -149,6 +149,28 @@ No application code exists; the repo holds only planning docs and BMad. Do not t
 - [false] `LoginPage` missing `error=service_unavailable` banner handling — already implemented at `HEAD` in `src/app/(auth)/login/page.tsx:53-57`.
 - [false] `(app)/layout.tsx:16` static `pageTitle="Today"` — resolved dynamically at `HEAD` via `getTopBarTitle` in `src/components/shell/app-shell.tsx:51-65, 79`.
 
+### Review Findings (Group C: UI Primitives & Test Suite — 2026-12-23)
+
+- [x] [patch] Update `Alert` destructive variant (`src/components/ui/alert.tsx:11-12, 41`) to use `border-destructive/30 bg-destructive-surface text-destructive` without truncating `AlertTitle` (`leading-snug`).
+- [x] [patch] Fix `TabsTrigger` light-mode contrast (`text-muted-foreground` instead of 4.14:1 `text-foreground/60`), raise `TabsList` horizontal height to `h-11`, remove `shadow-sm`, and add overflow safety (`src/components/ui/tabs.tsx:28, 66`).
+- [x] [patch] Replace hardcoded `text-white` and `dark:bg-destructive/60` in `Button` and `Badge` destructive variants (`src/components/ui/button.tsx:13`, `src/components/ui/badge.tsx:15`) with `text-destructive-foreground` and `hover:bg-destructive/90`.
+- [x] [patch] Align `Input` primitive (`src/components/ui/input.tsx:10`) with `DESIGN.md` (`bg-card`, no `shadow-xs`, remove `disabled:pointer-events-none` blocking `disabled:cursor-not-allowed`).
+- [x] [patch] Filter empty/whitespace error messages before deduplication and length checks in `FieldError` (`src/components/ui/field.tsx:199-219`) to avoid empty `<ul>` alerts.
+- [x] [patch] Fix `CardHeader` `minmax(0, 1fr)_auto` grid overflow (`src/components/ui/card.tsx:22`), `SheetContent` `top`/`bottom` scroll bounds & `Close` hit target/focus-visible (`src/components/ui/sheet.tsx:67-80`), and `TooltipContent` `max-w` (`src/components/ui/tooltip.tsx:44`).
+- [x] [patch] Harden `SidebarProvider` (`openRef`, editable-target/modifier guards on `Cmd/Ctrl+B`), mobile `Sidebar` props & `showCloseButton={false}`, and deterministic `SidebarMenuSkeleton` width (`src/components/ui/sidebar.tsx:74-205, 610`).
+- [x] [patch] Increase `eslint-admin-rule.test.ts` timeouts to `60_000`ms so cold ESLint config loading does not time out under full-suite parallel load.
+- [x] [patch] Restore default `window.matchMedia` stub in `tests/unit/setup.ts` `afterEach` if cleared by `vi.resetAllMocks()`.
+- [x] [patch] Harden `loadLocalEnvFile` (handle `export`, unquoted `# comments`, and matched quotes) and `buildTaggedTestEmail` (`E2E_INBOX` validation) in `tests/helpers/env.ts`.
+- [x] [patch] Collect matched IDs before deleting in `deleteTaggedTestUserByEmail` (avoiding offset-shift skips and error masking) and isolate per-user failures in `deleteTaggedTestUsers` (`tests/helpers/supabase-admin.ts:58-120`).
+- [x] [patch] Wrap `tests/integration/students-rls.test.ts` cleanup `pool.end()` in `try/finally`, add `anonClient.rpc("ensure_student")` denial assertion, and cover `full_name` / `{}` `ensure_student()` self-heal.
+- [x] [patch] Assert `signupWithEmailAction` return value, `first_name` metadata, and empty-`identities` duplicate obfuscation in `tests/unit/actions.test.ts`, plus add `tests/unit/ui-primitives.test.tsx`.
+- [x] [patch] Strengthen `tests/e2e/auth.spec.ts` with resilient `afterAll` cleanup, tab-switch email retention + keyboard Enter/Tab/Escape/Ctrl+B checks, `public.students` & post-signup/expired-link no-session checks, non-default `/settings` `next` round-trip, `Light`/`Dark`/`System` persistence checks, and `375/800/1280` overflow checks.
+
+#### Rejected (Group C)
+
+- [low] `alert.tsx:6` `grid-cols-[0_1fr]` non-slot direct child fallback — all PrepFlow alerts wrap body copy in `<AlertDescription>`.
+- [low] `sonner.tsx:16-36` `{...props}` overriding `className`/`style` — standard shadcn wrapper; no callers override theme variables.
+
 ## Implementation Notes
 
 ### Implementation Summary, 2026-12-14

@@ -362,18 +362,44 @@ describe("onboarding server actions", () => {
       data: { user: { id: "u1", identities: [{}] }, session: null },
       error: null,
     });
-    await signupWithEmailAction({
+    const signedUp = await signupWithEmailAction({
       firstName: "Aarav",
       email: "aarav@college.edu",
       password: "password123",
     });
+    expect(signedUp).toEqual({
+      ok: true,
+      data: {
+        email: "aarav@college.edu",
+        redirectTo: "/check-email?email=aarav%40college.edu",
+      },
+    });
     expect(mockSignUp).toHaveBeenCalledWith(
       expect.objectContaining({
         options: expect.objectContaining({
+          data: { first_name: "Aarav" },
           emailRedirectTo: "https://app.prepflow.in/auth/confirm",
         }),
       })
     );
+
+    mockSignUp.mockResolvedValueOnce({
+      data: { user: { id: "u1", identities: [] }, session: null },
+      error: null,
+    });
+    const duplicateEmptyIdentities = await signupWithEmailAction({
+      firstName: "Aarav",
+      email: "aarav@college.edu",
+      password: "password123",
+      next: "/settings",
+    });
+    expect(duplicateEmptyIdentities).toEqual({
+      ok: true,
+      data: {
+        email: "aarav@college.edu",
+        redirectTo: "/check-email?email=aarav%40college.edu&next=%2Fsettings",
+      },
+    });
 
     mockResend.mockResolvedValueOnce({ error: null });
     await resendConfirmationAction({ email: "aarav@college.edu" });

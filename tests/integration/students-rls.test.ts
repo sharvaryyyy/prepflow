@@ -22,12 +22,15 @@ describe("students table, trigger, self-heal, and RLS isolation (INV-3)", () => 
   }
 
   afterAll(async () => {
-    if (createdUserIds.length > 0) {
-      const admin = createTestAdminClient();
-      await deleteTaggedTestUsers(admin, createdUserIds);
-    }
-    if (pool) {
-      await pool.end();
+    try {
+      if (createdUserIds.length > 0) {
+        const admin = createTestAdminClient();
+        await deleteTaggedTestUsers(admin, createdUserIds);
+      }
+    } finally {
+      if (pool) {
+        await pool.end();
+      }
     }
   });
 
@@ -140,6 +143,8 @@ describe("students table, trigger, self-heal, and RLS isolation (INV-3)", () => 
       .delete()
       .eq("id", userA.id);
     expect(anonDelete.error).not.toBeNull();
+    const anonEnsure = await anonClient.rpc("ensure_student").single();
+    expect(anonEnsure.error).not.toBeNull();
 
     // Real authenticated session for Student A.
     const clientA = createTestAnonClient();
@@ -202,6 +207,31 @@ describe("students table, trigger, self-heal, and RLS isolation (INV-3)", () => 
     expect(ensured.data).toMatchObject({
       id: userA.id,
       display_name: "Aarav",
+      status: "onboarding",
+    });
+
+    // Self-heal also extracts display_name from full_name and handles empty metadata.
+    await db.query(`delete from public.students where id = $1`, [userB.id]);
+    const ensuredB = await clientB.rpc("ensure_student").single();
+    expect(ensuredB.error).toBeNull();
+    expect(ensuredB.data).toMatchObject({
+      id: userB.id,
+      display_name: "Priya",
+      status: "onboarding",
+    });
+
+    const clientD = createTestAnonClient();
+    const signInD = await clientD.auth.signInWithPassword({
+      email: emailD,
+      password,
+    });
+    expect(signInD.error).toBeNull();
+    await db.query(`delete from public.students where id = $1`, [userD.id]);
+    const ensuredD = await clientD.rpc("ensure_student").single();
+    expect(ensuredD.error).toBeNull();
+    expect(ensuredD.data).toMatchObject({
+      id: userD.id,
+      display_name: "",
       status: "onboarding",
     });
   });

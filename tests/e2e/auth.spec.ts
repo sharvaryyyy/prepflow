@@ -14,9 +14,21 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
 
   test.afterAll(async () => {
     const admin = createTestAdminClient();
-    await deleteTaggedTestUsers(admin, createdUserIds);
+    const errors: unknown[] = [];
+    try {
+      await deleteTaggedTestUsers(admin, createdUserIds);
+    } catch (error) {
+      errors.push(error);
+    }
     for (const email of createdEmails) {
-      await deleteTaggedTestUserByEmail(admin, email);
+      try {
+        await deleteTaggedTestUserByEmail(admin, email);
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length > 0) {
+      throw errors[0];
     }
   });
 
@@ -34,15 +46,16 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
     await expect(page).toHaveURL(/\/login\?next=%2Fworkspace$/);
     await expect(page.getByRole("alert")).toHaveCount(0);
 
-    // Switch to Sign up tab.
+    // Typed email persists when switching between Log in and Sign up tabs; keyboard works cleanly.
+    await page.getByLabel("Email").fill(email);
     await page.getByRole("tab", { name: "Sign up" }).click();
     await expect(page).toHaveURL(/\/signup/);
+    await expect(page.getByLabel("Email")).toHaveValue(email);
     await expect(page.getByText("At least 6 characters.")).toBeVisible();
 
-    // Missing first name validation.
-    await page.getByLabel("Email").fill(email);
+    // Missing first name validation via Enter key submit.
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Create account" }).click();
+    await page.getByLabel("Password").press("Enter");
     await expect(page.getByText("Enter your first name.")).toBeVisible();
     await expect(page.getByLabel("First name")).toBeFocused();
 
@@ -75,9 +88,28 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
         [email]
       );
       expect(countResult.rows[0]?.count).toBe("1");
+
+      const studentResult = await db.query<{
+        display_name: string;
+        status: string;
+      }>(
+        `select s.display_name, s.status
+         from public.students s
+         join auth.users u on u.id = s.id
+         where lower(u.email) = lower($1)`,
+        [email]
+      );
+      expect(studentResult.rows).toEqual([
+        { display_name: "Aarav", status: "onboarding" },
+      ]);
     } finally {
       await db.end();
     }
+
+    // Signup leaves no active workspace session before email confirmation.
+    await page.goto("/workspace");
+    await expect(page).toHaveURL(/\/login\?next=%2Fworkspace$/);
+    await page.goto(`/check-email?email=${encodeURIComponent(email)}`);
 
     // Confirmation gate: logging in before confirming shows alert + Resend link + 60s cooldown.
     await page.getByRole("link", { name: "Back to log in" }).click();
@@ -160,6 +192,8 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
     await expect(
       page.getByText("That link has expired. Log in to get a new one.")
     ).toBeVisible();
+    await page.goto("/workspace");
+    await expect(page).toHaveURL(/\/login\?next=%2Fworkspace$/);
 
     // Wrong password keeps email and clears password.
     await page.getByLabel("Email").fill(email);
@@ -179,6 +213,18 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Log in" }).click();
     await expect(page).toHaveURL(/\/workspace$/);
+
+    // Non-default return path preserves destination across login.
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    await page.goto("/settings");
+    await expect(page).toHaveURL(/\/login\?next=%2Fsettings$/);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page).toHaveURL(/\/settings$/);
   });
 
   test("session ended, unverified guard, theme persistence, and responsive breakpoints", async ({
@@ -225,7 +271,11 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
       page.getByRole("heading", { name: "Welcome, Priya." })
     ).toBeVisible();
 
-    // Theme switching (Dark -> System) persists across reload.
+    // Theme switching (Light -> Dark -> System) persists across reload.
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitemradio", { name: "Light" }).click();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("menuitemradio", { name: "Dark" }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
@@ -234,10 +284,18 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
 
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("menuitemradio", { name: "System" }).click();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await page.reload();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
 
-    // Breakpoint checks: 1280px (expanded), 800px (icon rail), 375px (mobile sheet).
+    // Breakpoint & keyboard checks: 1280px (expanded), 800px (icon rail), 375px (mobile sheet).
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.getByRole("link", { name: "Today" })).toBeVisible();
+    await page.keyboard.press("Control+b");
+    await expect(
+      page.locator('[data-slot="sidebar"][data-state="collapsed"]')
+    ).toBeVisible();
+    await page.keyboard.press("Control+b");
 
     await page.setViewportSize({ width: 800, height: 800 });
     await expect(
@@ -245,11 +303,16 @@ test.describe("Story 1.1: Student auth, guard, and app shell", () => {
     ).toBeVisible();
 
     await page.setViewportSize({ width: 375, height: 812 });
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasOverflow).toBe(false);
     const menuBtn = page.getByRole("button", { name: "Open menu" });
     await expect(menuBtn).toBeVisible();
     await menuBtn.click();
     await expect(page.getByRole("link", { name: "Today" })).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // Unverified guard: clear email_confirmed_at on the live session in DB.
     const db = new Pool({ connectionString: requireEnv("SUPABASE_DB_URL") });

@@ -60,23 +60,42 @@ export async function deleteTaggedTestUsers(
   userIds: string[]
 ): Promise<void> {
   const uniqueIds = [...new Set(userIds.filter(Boolean))];
+  const failures: string[] = [];
 
   for (const userId of uniqueIds) {
-    const { data } = await admin.auth.admin.getUserById(userId);
-    const user = data.user;
-    if (!user) continue;
+    try {
+      const { data, error: getError } = await admin.auth.admin.getUserById(userId);
+      if (getError) {
+        failures.push(`getUserById(${userId}): ${getError.message}`);
+        continue;
+      }
+      const user = data.user;
+      if (!user) continue;
 
-    const isTagged =
-      user.user_metadata?.[TEST_USER_TAG_KEY] === true ||
-      Boolean(user.email?.includes("+prepflow-test-"));
+      const isTagged =
+        user.user_metadata?.[TEST_USER_TAG_KEY] === true ||
+        Boolean(user.email?.includes("+prepflow-test-"));
 
-    if (!isTagged) {
-      throw new Error(
-        `Refusing to delete non-test user ${userId} (${user.email ?? "no email"})`
+      if (!isTagged) {
+        failures.push(
+          `Refusing to delete non-test user ${userId} (${user.email ?? "no email"})`
+        );
+        continue;
+      }
+
+      const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+      if (deleteError) {
+        failures.push(`deleteUser(${userId}): ${deleteError.message}`);
+      }
+    } catch (err) {
+      failures.push(
+        `cleanup(${userId}): ${err instanceof Error ? err.message : String(err)}`
       );
     }
+  }
 
-    await admin.auth.admin.deleteUser(userId);
+  if (failures.length > 0) {
+    throw new Error(`Test user cleanup failed:\n${failures.join("\n")}`);
   }
 }
 
@@ -88,24 +107,43 @@ export async function deleteTaggedTestUserByEmail(
     throw new Error(`Refusing to delete non-test email ${email}`);
   }
 
+  const normalizedTarget = email.toLowerCase();
+  const matchedIds: string[] = [];
   const perPage = 1000;
+
   for (let page = 1; ; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({
       page,
       perPage,
     });
-    if (error) return;
-
-    const matches = data.users.filter(
-      (user) => user.email?.toLowerCase() === email.toLowerCase()
-    );
-
-    for (const user of matches) {
-      await admin.auth.admin.deleteUser(user.id);
+    if (error) {
+      throw new Error(
+        `listUsers failed while cleaning up ${email}: ${error.message}`
+      );
     }
 
-    if (data.users.length < perPage) {
+    for (const user of data.users) {
+      if (user.email?.toLowerCase() === normalizedTarget) {
+        matchedIds.push(user.id);
+      }
+    }
+
+    if (data.users.length === 0 || (data.nextPage ?? null) === null) {
       break;
     }
+  }
+
+  const failures: string[] = [];
+  for (const id of matchedIds) {
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) {
+      failures.push(`deleteUser(${id}): ${error.message}`);
+    }
+  }
+
+  if (failures.length > 0) {
+    throw new Error(
+      `Failed to delete test users for ${email}:\n${failures.join("\n")}`
+    );
   }
 }

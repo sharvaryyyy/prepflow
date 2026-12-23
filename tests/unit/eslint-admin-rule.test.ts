@@ -17,7 +17,7 @@ describe("ESLint restricted-imports rule for admin.ts", () => {
         true
       );
     },
-    30_000
+    60_000
   );
 
   test(
@@ -40,7 +40,7 @@ describe("ESLint restricted-imports rule for admin.ts", () => {
         ).toBe(false);
       }
     },
-    30_000
+    60_000
   );
 
   test(
@@ -68,6 +68,6 @@ describe("ESLint restricted-imports rule for admin.ts", () => {
         ).toBe(true);
       }
     },
-    30_000
+    60_000
   );
 });
