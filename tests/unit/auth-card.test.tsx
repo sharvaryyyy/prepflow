@@ -216,4 +216,296 @@ describe("AuthCard", () => {
     expect(window.sessionStorage.getItem("prepflow:auth-email")).toBeNull();
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("");
   });
+
+  test("handles Google sign-in success, explicit next redirectTo, catch rejection, and bfcache pageshow reset", async () => {
+    const assignMock = vi.fn();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: {
+        ...window.location,
+        origin: "http://localhost:3000",
+        assign: assignMock,
+      },
+    });
+
+    mockSignInWithOAuth.mockResolvedValueOnce({
+      data: { url: "https://accounts.google.com/oauth" },
+      error: null,
+    });
+
+    const { unmount } = render(
+      <AuthCard mode="login" nextPath="/settings" hasExplicitNext />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    expect(screen.getByText("Continuing with Google…")).toBeDefined();
+
+    await waitFor(() => {
+      expect(mockSignInWithOAuth).toHaveBeenCalledWith({
+        provider: "google",
+        options: {
+          redirectTo: "http://localhost:3000/auth/callback?next=%2Fsettings",
+        },
+      });
+      expect(assignMock).toHaveBeenCalledWith("https://accounts.google.com/oauth");
+    });
+
+    // Simulate browser back restoring page from bfcache.
+    fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Continue with Google" }) as HTMLButtonElement).disabled
+      ).toBe(false);
+    });
+    unmount();
+
+    mockSignInWithOAuth.mockRejectedValueOnce(new Error("oauth crash"));
+    render(<AuthCard mode="login" nextPath="/workspace" />);
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    expect(
+      await screen.findByText(
+        "Google sign-in didn't finish. Try again or use email."
+      )
+    ).toBeDefined();
+    expect(
+      (screen.getByRole("button", { name: "Continue with Google" }) as HTMLButtonElement).disabled
+    ).toBe(false);
+  });
+
+  test("guards offline submission, resend, and Google sign-in cleanly", async () => {
+    const onLineDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine"
+    );
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: false,
+    });
+
+    try {
+      render(
+        <AuthCard
+          mode="login"
+          nextPath="/workspace"
+          initialEmail="aarav@college.edu"
+          initialError={{
+            code: "EMAIL_NOT_CONFIRMED",
+            message: "Confirm your email first. We sent a link to aarav@college.edu.",
+          }}
+        />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Resend link" }));
+      expect(mockToast).toHaveBeenCalledWith(
+        "You're offline. We'll retry when you're back."
+      );
+      expect(
+        screen.getByText("You're offline. Check your connection and try again.")
+      ).toBeDefined();
+      expect(mockResendAction).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByLabelText("Password"), {
+        target: { value: "secret123" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+      expect(mockLoginAction).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+      expect(mockSignInWithOAuth).not.toHaveBeenCalled();
+      expect(mockToast).toHaveBeenCalledTimes(1);
+    } finally {
+      if (onLineDescriptor) {
+        Object.defineProperty(navigator, "onLine", onLineDescriptor);
+      } else {
+        Object.defineProperty(navigator, "onLine", {
+          configurable: true,
+          value: true,
+        });
+      }
+    }
+  });
+
+  test("shows Signed out toast once and deleted suppresses signedOut", async () => {
+    const { rerender } = render(
+      <AuthCard mode="login" nextPath="/settings" hasExplicitNext signedOut />
+    );
+
+    await waitFor(() => {
+      expect(mockToast).toHaveBeenCalledWith("Signed out.");
+      expect(mockReplace).toHaveBeenCalledWith("/login?next=%2Fsettings");
+    });
+
+    vi.clearAllMocks();
+    rerender(
+      <AuthCard
+        mode="login"
+        nextPath="/workspace"
+        signedOut
+        deleted
+        key="deleted-takes-precedence"
+      />
+    );
+    await waitFor(() => {
+      expect(mockToast).toHaveBeenCalledWith("Account deleted.");
+    });
+    expect(mockToast).not.toHaveBeenCalledWith("Signed out.");
+  });
+
+  test("counts down 60s resend cooldown and handles rejected resend action", async () => {
+    vi.useFakeTimers();
+    try {
+      mockResendAction
+        .mockResolvedValueOnce({
+          ok: true,
+          data: { email: "aarav@college.edu" },
+        })
+        .mockRejectedValueOnce(new Error("network drop"));
+
+      render(
+        <AuthCard
+          mode="login"
+          nextPath="/workspace"
+          initialEmail="aarav@college.edu"
+          initialError={{
+            code: "EMAIL_NOT_CONFIRMED",
+            message: "Confirm your email first. We sent a link to aarav@college.edu.",
+          }}
+        />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Resend link" }));
+      await vi.waitFor(() => {
+        expect(screen.getByText("Available again in 60s.")).toBeDefined();
+      });
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(screen.getByRole("button", { name: "Resend link" })).toBeDefined();
+      expect(screen.queryByText(/Available again in/)).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Resend link" }));
+      await vi.waitFor(() => {
+        expect(
+          screen.getByText("Something went wrong on our side. Try again.")
+        ).toBeDefined();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("preserves EMAIL_NOT_CONFIRMED alert on client validation errors and handles signup/login success & server fieldErrors", async () => {
+    render(
+      <AuthCard
+        mode="login"
+        nextPath="/settings"
+        hasExplicitNext
+        initialEmail="aarav@college.edu"
+        initialError={{
+          code: "EMAIL_NOT_CONFIRMED",
+          message: "Confirm your email first. We sent a link to aarav@college.edu.",
+        }}
+      />
+    );
+
+    // Submit without password -> EMAIL_NOT_CONFIRMED prompt & Resend remain intact.
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(await screen.findByText("Enter your password.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Resend link" })).toBeDefined();
+
+    // Switching tab via pointer or keyboard focus change preserves ?next=... via onValueChange.
+    const signupTab = screen.getByRole("tab", { name: "Sign up" });
+    fireEvent.mouseDown(signupTab, { button: 0 });
+    fireEvent.click(signupTab);
+    expect(mockPush).toHaveBeenCalledWith("/signup?next=%2Fsettings");
+
+    mockPush.mockClear();
+    fireEvent.focus(signupTab);
+    expect(mockPush).toHaveBeenCalledWith("/signup?next=%2Fsettings");
+
+    // Login SERVICE_UNAVAILABLE clears password per matrix, then login success clears stored email.
+    mockLoginAction
+      .mockResolvedValueOnce({
+        ok: false,
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: "Something went wrong on our side. Try again.",
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { redirectTo: "/settings" },
+      });
+
+    window.sessionStorage.setItem("prepflow:auth-email", "aarav@college.edu");
+    const passwordInput = screen.getByLabelText("Password") as HTMLInputElement;
+    fireEvent.change(passwordInput, { target: { value: "secret123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(
+      await screen.findByText("Something went wrong on our side. Try again.")
+    ).toBeDefined();
+    expect(passwordInput.value).toBe("");
+
+    fireEvent.change(passwordInput, { target: { value: "secret123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await waitFor(() => {
+      expect(window.sessionStorage.getItem("prepflow:auth-email")).toBeNull();
+      expect(mockReplace).toHaveBeenCalledWith("/settings");
+      expect(mockRefresh).toHaveBeenCalled();
+    });
+  });
+
+  test("handles signup action fieldErrors, server errors, rejection without clearing password, and success redirect", async () => {
+    mockSignupAction
+      .mockResolvedValueOnce({
+        ok: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Check fields.",
+          fieldErrors: { password: "Password requires a symbol." },
+        },
+      })
+      .mockRejectedValueOnce(new Error("timeout"))
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          email: "aarav@college.edu",
+          redirectTo: "/check-email?email=aarav%40college.edu&next=%2Froadmap",
+        },
+      });
+
+    render(<AuthCard mode="signup" nextPath="/roadmap" hasExplicitNext />);
+
+    fireEvent.change(screen.getByLabelText("First name"), {
+      target: { value: "Aarav" },
+    });
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "aarav@college.edu" },
+    });
+    const passwordInput = screen.getByLabelText("Password") as HTMLInputElement;
+    fireEvent.change(passwordInput, { target: { value: "secret123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      await screen.findByText("Password requires a symbol.")
+    ).toBeDefined();
+    expect(document.activeElement).toBe(passwordInput);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Create account" })
+    );
+    expect(
+      await screen.findByText("Something went wrong on our side. Try again.")
+    ).toBeDefined();
+    expect(passwordInput.value).toBe("secret123");
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Create account" })
+    );
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith(
+        "/check-email?email=aarav%40college.edu&next=%2Froadmap"
+      );
+    });
+    expect(window.sessionStorage.getItem("prepflow:auth-email")).toBeNull();
+  });
 });

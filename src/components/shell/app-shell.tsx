@@ -23,7 +23,7 @@ function TopBar({ title }: { title: string }) {
 
   return (
     <header className="flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-background px-page-x-mobile md:px-page-x">
-      <SidebarTrigger aria-label="Open menu" className="md:hidden" />
+      <SidebarTrigger aria-label="Open menu" className="size-10 md:hidden" />
       <Button
         type="button"
         variant="ghost"

@@ -495,3 +495,31 @@ export function validateSkipDiagnosticInput(
     },
   };
 }
+
+export function getFirstSearchParam(
+  params: Record<string, string | string[] | undefined>,
+  key: string
+): string | undefined {
+  const value = params[key];
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) {
+    return typeof value[0] === "string" ? value[0] : undefined;
+  }
+  return undefined;
+}
+
+export function parseAuthSearchParams(
+  params: Record<string, string | string[] | undefined>
+): {
+  nextPath: string;
+  hasExplicitNext: boolean;
+  emailParam: string;
+} {
+  const rawNext = getFirstSearchParam(params, "next");
+  const nextPath = getSafeNextPath(rawNext, "/workspace");
+  const hasExplicitNext = Boolean(
+    rawNext && getSafeNextPath(rawNext, "") !== ""
+  );
+  const emailParam = getFirstSearchParam(params, "email")?.trim() ?? "";
+  return { nextPath, hasExplicitNext, emailParam };
+}

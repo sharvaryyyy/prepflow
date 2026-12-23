@@ -118,6 +118,37 @@ No application code exists; the repo holds only planning docs and BMad. Do not t
 - [false] Missing test files in Group A diff — Story 1.1 test files live in Group C, and verified `HEAD` unit gaps are tracked individually above.
 - [low] Stale unconfirmed session in `signupWithEmailAction` — confirmation-enabled `signUp` returns `session: null` and app routes block unconfirmed sessions.
 
+### Review Findings (Group B: Auth/App UI, Shell & Scaffold — 2026-12-22)
+
+- [x] [patch] Fix nested `<main>` landmarks and `<header>` inside `<main>` by rendering `SidebarInset` (`src/components/ui/sidebar.tsx:307-318`) as a `<div>` so `AppShell`'s `<main>` (`src/components/shell/app-shell.tsx:122`) is the sole main landmark.
+- [x] [patch] Close mobile sidebar `Sheet` drawer (`setOpenMobile(false)`) on all `AppSidebar` navigation `<Link>` clicks (`src/components/shell/app-sidebar.tsx:39-106`).
+- [x] [patch] Enforce `>= 40px` touch targets on mobile `<SidebarTrigger>` (`src/components/shell/app-shell.tsx:26`), `AuthCard` password toggle (`src/components/auth/auth-card.tsx:591`), and collapsed icon-rail items (`src/components/ui/sidebar.tsx:477`).
+- [x] [patch] Update light-mode `outline` button variant (`src/components/ui/button.tsx:15`) to use `border-input` (3.7:1) and `bg-card` without `shadow-xs` per `DESIGN.md`.
+- [x] [patch] Fix `RouteHeading` (`src/components/a11y/route-heading.tsx:16-30`) focus management across persistent-layout client route transitions without hijacking initial full-page load focus unnecessarily.
+- [x] [patch] Fix `AuthCard` `Tabs` keyboard navigation, `aria-controls` contract, and `isBusy` tab-switch lock using `onValueChange` + native `<TabsTrigger>` buttons (`src/components/auth/auth-card.tsx:459-468`).
+- [x] [patch] Reset `googlePending` on bfcache restore (`pageshow`) and guard synchronous double-submit races in `AuthCard` (`src/components/auth/auth-card.tsx:261-367`).
+- [x] [patch] Preserve `EMAIL_NOT_CONFIRMED` alert and `Resend link` control across client validation errors in `AuthCard` (`src/components/auth/auth-card.tsx:336-358`).
+- [x] [patch] Key `AuthCard` resend cooldown `useEffect` (`src/components/auth/auth-card.tsx:185-191`) on `cooldownSeconds > 0` instead of `cooldownSeconds` so `setInterval` does not recreate on every tick.
+- [x] [patch] Clear `password` in `AuthCard` login mode when `loginWithEmailAction` returns `SERVICE_UNAVAILABLE` (`src/components/auth/auth-card.tsx:387-395`) to match `spec-1-1` Matrix and the `catch` branch.
+- [x] [patch] Sanitize repeated `string[]` searchParams, trim `email`, and compute `hasExplicitNext` from validated `next` across auth pages (`src/app/(auth)/{login,signup,check-email}/page.tsx`).
+- [x] [patch] Add pending `<Spinner />` + `"Retrying…"` feedback on error boundary `Try again` buttons (`src/app/(app)/error.tsx`, `src/app/error.tsx`) and add an `<h1>` heading in `GlobalSegmentError` (`src/app/error.tsx`).
+- [x] [patch] Guard `displayName` nullability, use surrogate-safe `Array.from(source)[0]` in `getInitial`, and prevent immediate dropdown close during sign-out (`event.preventDefault()`) in `AccountMenu` (`src/components/shell/account-menu.tsx:36-39, 57, 152-178`).
+- [x] [patch] Add unit tests in `tests/unit/auth-card.test.tsx` for Google OAuth success/reject, offline guards, `signedOut` toast, fake-timer resend countdown, `signupWithEmailAction`/`loginWithEmailAction` branches, `tabHref`, and `sessionStorage` sync.
+- [x] [patch] Add unit tests in `tests/unit/auth-pages.test.tsx` covering `LoginPage` (`google_failed`, `service_unavailable`, `unconfirmed` without email, array params, `signedOut`/`deleted`/`next`) and `SignupPage` prop wiring.
+- [x] [patch] Add unit tests in `tests/unit/auth-pages.test.tsx` covering `CheckEmailPage` and `CheckEmailCard` missing/whitespace email fallback and `hasExplicitNext` `?next=...` preservation.
+- [x] [patch] Add unit tests in `tests/unit/error-not-found.test.tsx` covering `AppError` (`src/app/(app)/error.tsx`) and `GlobalSegmentError` (`src/app/error.tsx`) retry and pending states.
+- [x] [patch] Add unit tests in `tests/unit/error-not-found.test.tsx` covering `NotFound` (`src/app/not-found.tsx`) heading, copy, and `"Go to Today"` `<Link href="/workspace">`.
+- [x] [patch] Add unit tests covering `HomePage` (`src/app/page.tsx`), `AppLayout` (`src/app/(app)/layout.tsx`), `AccountMenu` sign-out/theme/fallback branches, `AppShell` toggle/tablet/nested-title branches, and `RouteHeading` focus behavior.
+
+#### Rejected (Group B)
+
+- [false] `AuthCard` offline toast `"You're offline. We'll retry when you're back."` & once-per-mount ref — verbatim `EXPERIENCE.md#state-patterns` copy per prior `Review Triage Log` (`line 108`).
+- [low] `router.refresh()` after `router.replace()` on login success — intentional Next.js RSC Router Cache invalidation on auth change.
+- [low] `AppShell` SSR `useState(true)` tablet flash & breakpoint `syncBreakpoint` resize handling — avoids SSR/client hydration mismatch while preserving responsive `<1024px` collapse.
+- [false] `(app)/layout.tsx:10` hardcoded `"/workspace"` redirect & layout error reaching `src/app/error.tsx` — pathname forwarding is already tracked in `deferred-work.md`, and layout errors fall back to root `src/app/error.tsx` by Next.js App Router design.
+- [false] `LoginPage` missing `error=service_unavailable` banner handling — already implemented at `HEAD` in `src/app/(auth)/login/page.tsx:53-57`.
+- [false] `(app)/layout.tsx:16` static `pageTitle="Today"` — resolved dynamically at `HEAD` via `getTopBarTitle` in `src/components/shell/app-shell.tsx:51-65, 79`.
+
 ## Implementation Notes
 
 ### Implementation Summary, 2026-12-14

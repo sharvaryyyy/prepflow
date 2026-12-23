@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
@@ -141,6 +140,18 @@ export function AuthCard({
   const signedOutToastShownRef = React.useRef(false);
   const deletedToastShownRef = React.useRef(false);
   const offlineToastShownRef = React.useRef(false);
+  const submitLockRef = React.useRef(false);
+
+  React.useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        submitLockRef.current = false;
+        setGooglePending(false);
+      }
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   React.useEffect(() => {
     if (initialEmail) {
@@ -182,13 +193,15 @@ export function AuthCard({
     );
   }, [deleted, signedOut, router, hasExplicitNext, nextPath]);
 
+  const isCoolingDown = cooldownSeconds > 0;
+
   React.useEffect(() => {
-    if (cooldownSeconds <= 0) return;
+    if (!isCoolingDown) return;
     const timer = window.setInterval(() => {
       setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [cooldownSeconds]);
+  }, [isCoolingDown]);
 
   const tabHref = React.useCallback(
     (targetMode: "login" | "signup") => {
@@ -259,11 +272,14 @@ export function AuthCard({
   };
 
   const handleGoogleSignIn = async () => {
+    if (submitLockRef.current || isPending || googlePending) return;
+
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       notifyOffline();
       return;
     }
 
+    submitLockRef.current = true;
     setServerError(null);
     setShowResend(false);
     setGooglePending(true);
@@ -287,6 +303,7 @@ export function AuthCard({
           code: "GOOGLE_FAILED",
           message: AUTH_MESSAGES.googleFailed,
         });
+        submitLockRef.current = false;
         setGooglePending(false);
         return;
       }
@@ -297,6 +314,7 @@ export function AuthCard({
         code: "GOOGLE_FAILED",
         message: AUTH_MESSAGES.googleFailed,
       });
+      submitLockRef.current = false;
       setGooglePending(false);
     }
   };
@@ -335,9 +353,8 @@ export function AuthCard({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitLockRef.current || isPending || googlePending) return;
     setHasSubmitted(true);
-    setServerError(null);
-    setShowResend(false);
 
     const errors: FieldErrors = {};
     if (mode === "signup") {
@@ -364,6 +381,10 @@ export function AuthCard({
       return;
     }
 
+    setServerError(null);
+    setShowResend(false);
+    submitLockRef.current = true;
+
     startTransition(async () => {
       try {
         if (mode === "login") {
@@ -389,7 +410,10 @@ export function AuthCard({
               message: res.error.message,
             });
             setShowResend(res.error.code === "EMAIL_NOT_CONFIRMED");
-            if (res.error.code === "INVALID_CREDENTIALS") {
+            if (
+              res.error.code === "INVALID_CREDENTIALS" ||
+              res.error.code === "SERVICE_UNAVAILABLE"
+            ) {
               setPassword("");
             }
             return;
@@ -445,6 +469,8 @@ export function AuthCard({
         if (mode === "login") {
           setPassword("");
         }
+      } finally {
+        submitLockRef.current = false;
       }
     });
   };
@@ -456,14 +482,25 @@ export function AuthCard({
   const inactiveMode = mode === "login" ? "signup" : "login";
 
   return (
-    <Tabs value={mode}>
+    <Tabs
+      value={mode}
+      onValueChange={(nextValue) => {
+        if (isBusy) return;
+        if (
+          (nextValue === "login" || nextValue === "signup") &&
+          nextValue !== mode
+        ) {
+          router.push(tabHref(nextValue));
+        }
+      }}
+    >
       <CardHeader className="gap-4">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="login" asChild>
-            <Link href={tabHref("login")}>Log in</Link>
+          <TabsTrigger value="login" disabled={isBusy}>
+            Log in
           </TabsTrigger>
-          <TabsTrigger value="signup" asChild>
-            <Link href={tabHref("signup")}>Sign up</Link>
+          <TabsTrigger value="signup" disabled={isBusy}>
+            Sign up
           </TabsTrigger>
         </TabsList>
 
@@ -588,11 +625,11 @@ export function AuthCard({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     aria-pressed={showPassword}
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute top-1 right-1 text-muted-foreground hover:text-foreground"
+                    className="absolute top-0 right-0 text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? (
                       <EyeOff className="size-4" aria-hidden="true" />

@@ -34,8 +34,11 @@ import { signOutAction } from "@/modules/onboarding/actions";
 const emptySubscribe = () => () => {};
 
 function getInitial(displayName: string, email: string): string {
-  const source = displayName.trim() || email.trim();
-  return source ? source[0].toUpperCase() : "S";
+  const safeName = typeof displayName === "string" ? displayName.trim() : "";
+  const safeEmail = typeof email === "string" ? email.trim() : "";
+  const source = safeName || safeEmail;
+  const firstChar = source ? Array.from(source)[0] : "";
+  return firstChar ? firstChar.toUpperCase() : "S";
 }
 
 export function AccountMenu({
@@ -54,8 +57,10 @@ export function AccountMenu({
   );
   const [isPending, startTransition] = React.useTransition();
 
-  const label = displayName.trim() || "Student";
-  const initial = getInitial(displayName, email);
+  const safeName = typeof displayName === "string" ? displayName.trim() : "";
+  const safeEmail = typeof email === "string" ? email.trim() : "";
+  const label = safeName || "Student";
+  const initial = getInitial(safeName, safeEmail);
 
   return (
     <SidebarMenu>
@@ -151,7 +156,8 @@ export function AccountMenu({
 
             <DropdownMenuItem
               disabled={isPending}
-              onSelect={() => {
+              onSelect={(event) => {
+                event.preventDefault();
                 startTransition(async () => {
                   try {
                     await signOutAction();

@@ -6,6 +6,15 @@ import { cn } from "cn";
 
 type RouteHeadingProps = React.ComponentProps<"h1">;
 
+let lastCommittedPathname: string | null = null;
+
+/**
+ * Resets module-level navigation history for isolated unit tests.
+ */
+export function resetRouteHeadingHistory() {
+  lastCommittedPathname = null;
+}
+
 export function RouteHeading({
   className,
   children,
@@ -13,18 +22,12 @@ export function RouteHeading({
 }: RouteHeadingProps) {
   const pathname = usePathname();
   const headingRef = React.useRef<HTMLHeadingElement>(null);
-  const lastPathnameRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
-    const isRouteChange =
-      lastPathnameRef.current !== null && lastPathnameRef.current !== pathname;
-    lastPathnameRef.current = pathname;
+    const previous = lastCommittedPathname;
+    lastCommittedPathname = pathname;
 
-    if (
-      isRouteChange ||
-      !document.activeElement ||
-      document.activeElement === document.body
-    ) {
+    if (previous !== null && previous !== pathname) {
       headingRef.current?.focus({ preventScroll: true });
     }
   }, [pathname]);

@@ -16,6 +16,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
 export function AppSidebar({
@@ -26,6 +27,12 @@ export function AppSidebar({
   email: string;
 }) {
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const closeMobileDrawer = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
   const isTodayActive =
     pathname === "/workspace" || pathname.startsWith("/workspace/");
   const isRoadmapActive =
@@ -38,6 +45,7 @@ export function AppSidebar({
       <SidebarHeader className="h-topbar justify-center border-b border-sidebar-border px-3">
         <Link
           href="/workspace"
+          onClick={closeMobileDrawer}
           className="inline-flex items-center gap-2 rounded-md px-1.5 py-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           aria-label="PrepFlow Today"
         >
@@ -62,7 +70,7 @@ export function AppSidebar({
                       : "h-10 text-muted-foreground hover:bg-accent hover:text-foreground"
                   }
                 >
-                  <Link href="/workspace">
+                  <Link href="/workspace" onClick={closeMobileDrawer}>
                     <CalendarCheck
                       className="size-[18px]"
                       aria-hidden="true"
@@ -82,7 +90,7 @@ export function AppSidebar({
                       : "h-10 text-muted-foreground hover:bg-accent hover:text-foreground"
                   }
                 >
-                  <Link href="/roadmap">
+                  <Link href="/roadmap" onClick={closeMobileDrawer}>
                     <Map className="size-[18px]" aria-hidden="true" />
                     <span>Roadmap</span>
                   </Link>
@@ -99,7 +107,7 @@ export function AppSidebar({
                       : "h-10 text-muted-foreground hover:bg-accent hover:text-foreground"
                   }
                 >
-                  <Link href="/practice">
+                  <Link href="/practice" onClick={closeMobileDrawer}>
                     <Code2 className="size-[18px]" aria-hidden="true" />
                     <span>Practice</span>
                   </Link>
